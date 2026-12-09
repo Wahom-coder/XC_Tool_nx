@@ -1,0 +1,22 @@
+# Python 缓存
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# IDE / 编辑器
+.vscode/
+.idea/
+*.swp
+
+# Web 运行时数据（测试产物，每次运行都会变）
+webapp/results/
+webapp/uploads/*
+
+# 保留 uploads 目录本身
+!webapp/uploads/.gitkeep
+
+# 系统
+Thumbs.db
+Desktop.ini
+.DS_Store

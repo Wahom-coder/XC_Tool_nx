@@ -1,0 +1,1099 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>XC_Tool_nx - NX CAM 一键编程</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',sans-serif;background:#11131a;color:#dde;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;gap:16px;padding:10px 18px;background:#171a24;border-bottom:1px solid #262b3a;flex-shrink:0}
+header h1{font-size:17px;color:#4fd1ff;white-space:nowrap}
+header .upload-zone{display:flex;align-items:center;gap:10px;flex:1}
+.file-label{background:#232838;border:1px dashed #39404f;border-radius:6px;padding:7px 14px;cursor:pointer;font-size:13px;color:#9fb3c8}
+.file-label:hover{border-color:#4fd1ff;color:#4fd1ff}
+#fileInput{display:none}
+#fileName{font-size:12px;color:#7f8ea3;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.primary{background:#4fd1ff;color:#0b0e14;border:none;border-radius:6px;padding:8px 20px;font-weight:700;cursor:pointer;font-size:13px}
+button.primary:disabled{background:#39404f;color:#666;cursor:not-allowed}
+button.ghost{background:#232838;color:#9fb3c8;border:1px solid #39404f;border-radius:6px;padding:6px 12px;font-size:12px;cursor:pointer}
+button.ghost:hover{color:#4fd1ff;border-color:#4fd1ff}
+.mesh-opt{display:flex;align-items:center;gap:5px;font-size:12px;color:#9fb3c8;white-space:nowrap;cursor:pointer}
+.mesh-opt input{accent-color:#4fd1ff}
+#status{font-size:12px;color:#8899aa;white-space:nowrap}
+main{display:flex;flex:1;min-height:0}
+#viewerWrap{flex:1;position:relative;min-width:0}
+#viewerWrap canvas{display:block}
+#viewerHint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#44506a;font-size:14px;text-align:center;pointer-events:auto;line-height:1.9}
+#hud{position:absolute;left:12px;top:12px;font-size:12px;color:#7f8ea3;line-height:1.7;pointer-events:none}
+#hud b{color:#4fd1ff}
+aside{width:330px;background:#171a24;border-left:1px solid #262b3a;display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0}
+aside section{padding:12px 14px;border-bottom:1px solid #262b3a}
+aside h3{font-size:12px;color:#7f8ea3;margin-bottom:8px;text-transform:uppercase;letter-spacing:.08em}
+.face-info .row{display:flex;justify-content:space-between;font-size:12.5px;padding:2.5px 0}
+.face-info .k{color:#7f8ea3}.face-info .v{color:#4fd1ff;font-weight:600}
+#selList{max-height:170px;overflow-y:auto}
+.sel-item{display:flex;align-items:center;gap:8px;padding:5px 8px;background:#1e2331;border-radius:5px;margin:3px 0;font-size:12px;cursor:pointer}
+.sel-item:hover{background:#262d40}
+.sel-item .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.filters{display:flex;gap:8px}
+.filters select{flex:1;background:#1e2331;color:#dde;border:1px solid #39404f;border-radius:5px;padding:5px;font-size:12px}
+#results .part{background:#1e2331;border-radius:7px;padding:10px;margin-bottom:8px;font-size:12px}
+#results .part b{color:#4fd1ff}
+#results .part .meta{color:#7f8ea3;line-height:1.6;margin-top:3px}
+.legend{display:flex;gap:14px;font-size:11.5px;color:#7f8ea3;flex-wrap:wrap}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:middle}
+details.feat{margin-top:6px;font-size:11.5px}
+details.feat summary{cursor:pointer;color:#7f8ea3}
+details.feat summary:hover{color:#4fd1ff}
+.feat-row{display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-bottom:1px solid #262b3a}
+.feat-row em{color:#7f8ea3;font-style:normal;white-space:nowrap}
+</style>
+</head>
+<body>
+<header>
+  <h1>XC_Tool_nx</h1>
+  <div class="upload-zone">
+    <label class="file-label" for="fileInput">选择 STEP/PRT 文件</label>
+    <input type="file" id="fileInput" multiple accept=".step,.stp,.igs,.iges,.prt">
+    <span id="fileName">未选择文件</span>
+    <label class="mesh-opt"><input type="checkbox" id="meshToggle" checked>3D预览</label>
+    <button class="primary" id="analyzeBtn" disabled>一键编程</button>
+  </div>
+  <span id="status">就绪</span>
+</header>
+<main>
+  <div id="viewerWrap">
+    <div id="hud">面数 <b id="hudFaces">-</b> · 三角形 <b id="hudTris">-</b><br>左键拖动旋转 · 点选面 · 滚轮缩放</div>
+<div id="bboxBar" style="position:absolute;left:12px;top:70px;display:none;gap:8px;align-items:center;pointer-events:auto">
+<button id="resetBtn" class="ghost" onclick="straighten()">摆正</button>
+<button id="flipBtn" class="ghost" onclick="flipPart()">反向</button>
+<button id="originBtn" class="ghost" onclick="toggleOrigins()">显示分中原点</button>
+  <button id="bboxBtn" class="ghost" onclick="toggleBBox()">显示包容体</button>
+  <span id="bboxSize" style="font-size:12px;color:#ffd74f"></span>
+</div>
+    <div id="viewerHint">选择文件后先显示原始模型<br>点击“一键编程”：特征/装夹/开粗刀路/NC<br><br><button class="ghost" onclick="loadDefaultModel()">加载示例零件</button></div>
+  </div>
+  <aside>
+    <section>
+      <h3>面信息</h3>
+      <div class="face-info" id="faceInfo"><div class="row"><span class="k">点击模型上的面查看</span></div></div>
+    </section>
+    <section>
+      <h3>已选面 <span id="selCount" style="color:#ffd74f">0</span></h3>
+      <div id="selList"></div>
+      <button class="ghost" style="margin-top:6px;width:100%" onclick="clearSelection()">清除选择</button>
+    </section>
+    <section>
+      <h3>筛选</h3>
+      <div class="filters">
+        <select id="typeFilter" onchange="applyFilter()">
+          <option value="">全部类型</option>
+          <option value="Planar">平面</option>
+          <option value="Cylindrical">圆柱面</option>
+          <option value="Conical">锥面</option>
+          <option value="Spherical">球面</option>
+          <option value="Toroidal">环面</option>
+          <option value="Spline">自由曲面</option>
+        </select>
+        <select id="dirFilter" onchange="applyFilter()">
+          <option value="">全部方向</option>
+          <option value="+Z">+Z 顶面</option>
+          <option value="-Z">-Z 底面</option>
+          <option value="+X">+X 右侧</option>
+          <option value="-X">-X 左侧</option>
+          <option value="+Y">+Y 后面</option>
+          <option value="-Y">-Y 前面</option>
+        </select>
+      </div>
+      <div class="legend" style="margin-top:10px">
+        <span><i style="background:#4488ff"></i>平面</span>
+        <span><i style="background:#ff8844"></i>圆柱</span>
+        <span><i style="background:#88ff44"></i>锥面</span>
+        <span><i style="background:#ffd74f"></i>选中</span>
+      </div>
+    </section>
+    <section>
+      <h3>分析结果</h3>
+      <div id="results"><span style="font-size:12px;color:#7f8ea3">暂无</span></div>
+    </section>
+  </aside>
+</main>
+<script src="/static/three.min.js"></script>
+<script src="/static/STLLoader.js"></script>
+<script>
+let scene, camera, renderer, raycaster, mouse;
+let bboxGroup=null,bboxVisible=false;
+let defaultCamPos=null,defaultCamTarget=null;
+let modelQuat=new THREE.Quaternion(),straightApplied=false;
+let rawPositions=null,flipMode=true; /* flipMode: \u6a21\u5723\u9ed8\u8ba4\u6700\u5927\u9762\u671d\u4e0b */
+let originGroup=null,originsVisible=false,setupOrigins=null;
+let edgeLines=null;
+let highlightedFaces=new Set(),FEATURE_COLOR=[0.9,0.45,1.0],tag2face={},featRows=[],setupIds=[],currentFeatKey='';
+let pendingHighlight=null;
+let modelTranslate=new THREE.Vector3(),modelScale=1.0;
+let toolShowAll=false,toolVisiblePrev=[];
+let currentOp=-1;
+let toolGroup=null,toolOps=[],lastOpsData=[],straightenOffset=new THREE.Vector3();
+let mesh = null, geometry = null, colorAttr = null;
+let faceData = null;
+let selectedFaces = new Set();
+let currentJob = null;
+const _qs=new URLSearchParams(location.search);
+if(_qs.get('job')){currentJob=_qs.get('job');pollStatus();}
+let viewDragMoved=0;
+const TYPE_COLORS = {
+  Planar:[0.27,0.53,1.0], Cylindrical:[1.0,0.53,0.27], Conical:[0.53,1.0,0.27],
+  Spherical:[0.9,0.3,0.9], Toroidal:[0.3,0.9,0.9], Spline:[0.6,0.6,0.6],
+};
+const SEL_COLOR=[1.0,0.84,0.31];
+const BASE_COLOR=[0.60,0.63,0.67]; /* NX \u7070\u94a2 */
+function initThree(){
+  const wrap=document.getElementById('viewerWrap');
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x11131a);
+  camera=new THREE.PerspectiveCamera(45,wrap.clientWidth/wrap.clientHeight,0.1,100000);
+  camera.position.set(170,130,170); camera.lookAt(0,0,0);
+  renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setSize(wrap.clientWidth,wrap.clientHeight);
+  renderer.setPixelRatio(window.devicePixelRatio);
+  wrap.appendChild(renderer.domElement);
+  scene.add(new THREE.AmbientLight(0xffffff,0.55));
+  const d1=new THREE.DirectionalLight(0xffffff,0.75); d1.position.set(200,280,200); scene.add(d1);
+  const d2=new THREE.DirectionalLight(0x8090ff,0.35); d2.position.set(-150,-80,-120); scene.add(d2);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x222233,0.35));
+  scene.add(new THREE.GridHelper(300,30,0x2a3040,0x1c2130));
+  raycaster=new THREE.Raycaster(); mouse=new THREE.Vector2();
+  const dom=renderer.domElement;
+  dom.addEventListener('click',onPick);
+  dom.addEventListener('contextmenu',e=>e.preventDefault());
+  bindOrbit(dom);
+  window.addEventListener('resize',()=>{
+    camera.aspect=wrap.clientWidth/wrap.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(wrap.clientWidth,wrap.clientHeight);
+  });
+  initAxes();
+  animate();
+}
+let axisScene=null,axisCam=null;
+function makeAxis(dir,color,label){
+  const line=new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),dir.clone().multiplyScalar(1.2)]),
+    new THREE.LineBasicMaterial({color:color}));
+  axisScene.add(line);
+  const cone=new THREE.Mesh(new THREE.ConeGeometry(0.09,0.26),
+    new THREE.MeshBasicMaterial({color:color}));
+  cone.position.copy(dir.clone().multiplyScalar(1.32));
+  cone.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
+  axisScene.add(cone);
+  const cv=document.createElement('canvas');cv.width=cv.height=64;
+  const cx=cv.getContext('2d');
+  cx.font='bold 46px Arial';cx.textAlign='center';cx.textBaseline='middle';
+  cx.fillStyle='#'+color.toString(16).padStart(6,'0');
+  cx.fillText(label,32,34);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true}));
+  sp.position.copy(dir.clone().multiplyScalar(1.62));
+  sp.scale.set(0.55,0.55,1);
+  axisScene.add(sp);
+}
+function initAxes(){
+  axisScene=new THREE.Scene();
+  axisCam=new THREE.OrthographicCamera(-1.9,1.9,1.9,-1.9,0.1,10);
+  axisCam.position.set(2.4,2.4,2.4);axisCam.lookAt(0,0,0);
+  /* \u6807\u51c6\u4e09\u8f74\uff1a X/Y \u540c\u5e73\u9762\u6210 90\u00b0\uff0c Z \u5782\u76f4 XY \u5e73\u9762 */
+  makeAxis(new THREE.Vector3(1,0,0),0xff5a5a,'X');
+  makeAxis(new THREE.Vector3(0,0,-1),0x63e07a,'Y');
+  makeAxis(new THREE.Vector3(0,1,0),0x5aa8ff,'Z');
+}
+function animate(){
+  requestAnimationFrame(animate);
+  renderer.render(scene,camera);
+  if(axisScene){
+    axisCam.position.copy(camera.position).normalize().multiplyScalar(3);
+    axisCam.up.copy(camera.up);
+    axisCam.lookAt(0,0,0);
+    renderer.autoClear=false;
+    renderer.clearDepth();
+    const size=110,margin=14;
+    renderer.setViewport(margin,margin,size,size);
+    renderer.render(axisScene,axisCam);
+    renderer.setViewport(0,0,renderer.domElement.clientWidth,renderer.domElement.clientHeight);
+    renderer.autoClear=true;
+  }
+}
+function bindOrbit(dom){
+  let drag=false,px=0,py=0;
+  dom.addEventListener('mousedown',function(e){
+    drag=true;px=e.clientX;py=e.clientY;viewDragMoved=0;
+    if(e.button===0)e.preventDefault();
+  });
+  window.addEventListener('mouseup',function(){drag=false;});
+  dom.addEventListener('mousemove',function(e){
+    if(!drag)return;
+    const dx=e.clientX-px,dy=e.clientY-py;
+    px=e.clientX;py=e.clientY;
+    viewDragMoved+=Math.abs(dx)+Math.abs(dy);
+    try{
+      const cur=new THREE.Spherical().setFromVector3(camera.position);
+      cur.theta-=dx*0.008;
+      cur.phi=THREE.MathUtils.clamp(cur.phi-dy*0.008,0.15,Math.PI-0.15);
+      camera.position.setFromSpherical(cur);
+      camera.lookAt(0,0,0);
+    }catch(err){}
+  });
+  dom.addEventListener('wheel',function(e){
+    e.preventDefault();
+    camera.position.multiplyScalar(e.deltaY>0?1.12:0.89);
+  },{passive:false});
+}
+function faceOfTriangle(t){
+  if(!faceData)return null;
+  for(const f of faceData.faces){
+    if(t>=f.tri_start&&t<f.tri_start+f.tri_count)return f;
+  }
+  return null;
+}
+function baseColorFor(f){return TYPE_COLORS[f.type]||TYPE_COLORS.Spline;}
+function paintTriangleRange(f,color){
+  const pos=geometry.attributes.position;
+  const arr=colorAttr.array;
+  const start=f.tri_start*9;
+  const end=Math.min(pos.count*3,(f.tri_start+f.tri_count)*9);
+  for(let i=start;i<end;i+=3){arr[i]=color[0];arr[i+1]=color[1];arr[i+2]=color[2];}
+}
+function paintAll(){
+  if(!faceData||!colorAttr)return;
+  for(const f of faceData.faces){
+    const c=selectedFaces.has(f.face_id)?SEL_COLOR:
+            (highlightedFaces.has(f.face_id)?FEATURE_COLOR:BASE_COLOR);
+    paintTriangleRange(f,c);
+  }
+  colorAttr.needsUpdate=true;
+}
+function loadModel(stlUrl,faceUrl,cb){
+  document.getElementById('status').textContent='加载模型...';
+  fetch(faceUrl).then(r=>r.json()).then(fd=>{
+    faceData=fd;
+    tag2face={};highlightedFaces.clear();currentFeatKey='';
+    modelQuat=new THREE.Quaternion();straightApplied=false;
+    purgeToolGroups();
+    (faceData.faces||[]).forEach(function(f){
+      if(f.nx_face_tag!=null)tag2face[f.nx_face_tag]=f.face_id;
+    });
+    const loader=new THREE.STLLoader();
+    loader.load(stlUrl,geo=>{
+      if(mesh){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();}
+      geometry=geo;
+      rawPositions=geometry.attributes.position.array.slice(0);
+      flipMode=true;
+      const count=geometry.attributes.position.count;
+      colorAttr=new THREE.Float32BufferAttribute(new Float32Array(count*3),3);
+      geometry.setAttribute('color',colorAttr);
+      selectedFaces.clear();
+      paintAll();
+      const mat=new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,side:THREE.DoubleSide,shininess:24});
+      mesh=new THREE.Mesh(geometry,mat);
+      scene.add(mesh);
+      centerAndScale(geo);
+      straighten();
+      buildBBox();
+      if(pendingHighlight){
+        const ids=pendingHighlight.map(function(t){return tag2face[t];}).filter(function(x){return x!==undefined;});
+        pendingHighlight=null;
+        if(ids.length){
+          highlightedFaces=new Set(ids);paintAll();
+          document.getElementById('status').textContent='\u5df2\u5207\u6362\u4f18\u5316\u540e\u6a21\u578b\u5e76\u9ad8\u4eae ('+ids.length+'\u9762)';
+        }
+      }
+      if(lastOpsData.length){
+        buildToolLines();
+        if(toolShowAll){
+          toolOps.forEach(function(l){if(l)l.visible=true;});
+          toolVisiblePrev=toolOps.map(function(l){return !!(l&&l.visible);});
+          toolShowAll=false;
+          document.getElementById('status').textContent='\u5df2\u663e\u793a\u5200\u8def '+lastOpsData.length+' \u9053';
+        }
+      }
+      if(cb)cb();
+      document.getElementById('hudFaces').textContent=faceData.total;
+      document.getElementById('hudTris').textContent=faceData.total_triangles;
+      document.getElementById('viewerHint').style.display='none';
+      document.getElementById('status').textContent='模型已加载';
+      updateSelList();
+    },undefined,err=>{
+      document.getElementById('status').textContent='模型加载失败';
+      console.error(err);
+    });
+  }).catch(err=>{
+    document.getElementById('status').textContent='面数据加载失败';
+    console.error(err);
+  });
+}
+function centerAndScale(geo){
+  geo.computeBoundingBox();
+  const bb=geo.boundingBox;
+  const c=new THREE.Vector3(); bb.getCenter(c);
+  const size=new THREE.Vector3(); bb.getSize(size);
+  const maxDim=Math.max(size.x,size.y,size.z)||1;
+  const s=120/maxDim;
+  geo.translate(-c.x,-bb.min.y,-c.z); /* 底面贴网格摆正 */
+  mesh.scale.setScalar(s);
+  modelTranslate.set(-c.x, -bb.min.y, -c.z);
+  modelScale = s;
+  camera.position.set(60,110,200); /* 正面稍俯视，零件正对显示 */
+  camera.lookAt(0,size.y*s*0.5,0);
+  defaultCamPos=camera.position.clone();
+  defaultCamTarget=new THREE.Vector3(0,size.y*s*0.5,0);
+}
+function buildBBox(){
+  if(bboxGroup){
+    scene.remove(bboxGroup);
+    bboxGroup.traverse(function(o){if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});
+    bboxGroup=null;
+  }
+  if(!mesh)return;
+  /* \u53ea\u7b97\u96f6\u4ef6\u51e0\u4f55\uff0c\u4e0d\u5305\u542b\u5200\u8def/\u6807\u8bb0\u7b49\u5b50\u5bf9\u8c61 */
+  mesh.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromBufferAttribute(geometry.attributes.position)
+    .applyMatrix4(mesh.matrixWorld);
+  const size=new THREE.Vector3(); box.getSize(size);
+  const c=new THREE.Vector3(); box.getCenter(c);
+  const geo=new THREE.BoxGeometry(size.x,size.y,size.z);
+  bboxGroup=new THREE.Group();
+  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xffd74f,transparent:true,opacity:0.10,depthWrite:false}));
+  m.position.copy(c);
+  const line=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0xffd74f}));
+  line.position.copy(c);
+  bboxGroup.add(m); bboxGroup.add(line);
+  bboxGroup.visible=bboxVisible;
+  scene.add(bboxGroup);
+  const mm=new THREE.Vector3();
+  new THREE.Box3().setFromBufferAttribute(geometry.attributes.position).getSize(mm);
+  /* three.js Y \u4e0a\uff1a\u663e\u793a\u4ecd\u6309 NX \u7684 X\u00d7Y\u00d7Z \u987a\u5e8f */
+  document.getElementById('bboxSize').textContent=mm.x.toFixed(1)+' \u00d7 '+mm.z.toFixed(1)+' \u00d7 '+mm.y.toFixed(1)+' mm';
+  document.getElementById('bboxBar').style.display='flex';
+  updateBBoxBtn();
+}
+function straighten(keepFlip){
+  if(!mesh||!geometry||!rawPositions){
+    document.getElementById('status').textContent='请先上传并加载零件，再点摆正';
+    return;
+  }
+  /* 摆正 = 回到标准姿态（大面朝下贴工作台）；反向按钮保留当前模式 */
+  if(!keepFlip) flipMode=true;
+  /* \u4ece\u539f\u59cb\u51e0\u4f55\u91cd\u5efa\uff0c\u652f\u6301\u53cd\u590d\u6446\u6b63/\u53cd\u5411 */
+  geometry.attributes.position.array.set(rawPositions);
+  geometry.attributes.position.needsUpdate=true;
+  {
+    /* \u6a21\u5723\u5f0f\u6446\u6b63\uff1a\u5e73\u9762\u6cd5\u5411\u6309\u9762\u79ef\u52a0\u6743 -> \u6700\u5927\u9762\u671d+Z\uff0c\u5305\u5bb9\u4f53\u6700\u957f\u65b9\u5411\u671d+X */
+    const bins={X:0,Y:0,Z:0},tot={X:0,Y:0,Z:0},AX=['X','Y','Z'];
+    (faceData&&faceData.faces||[]).forEach(function(f){
+      const n=f.normal;
+      if(!n||!Array.isArray(n)||n.length<3)return;
+      if(f.type!=='Planar'&&f.face_type_name!=='Planar')return;
+      let w=1;
+      if(f.bbox_min&&f.bbox_max){
+        const dx=f.bbox_max[0]-f.bbox_min[0],
+              dy=f.bbox_max[1]-f.bbox_min[1],
+              dz=f.bbox_max[2]-f.bbox_min[2];
+        const ax=Math.abs(n[0]),ay=Math.abs(n[1]),az=Math.abs(n[2]);
+        if(az>=ax&&az>=ay)w=dx*dy;
+        else if(ax>=ay&&ax>=az)w=dy*dz;
+        else w=dx*dz;
+      }
+      const ax=Math.abs(n[0])>=Math.abs(n[1])&&Math.abs(n[0])>=Math.abs(n[2])?'X'
+              :(Math.abs(n[1])>=Math.abs(n[2])?'Y':'Z');
+      bins[ax]+=(n[AX.indexOf(ax)]>=0?1:-1)*w;
+      tot[ax]+=w;
+    });
+    const rank=AX.slice().sort(function(a,b){return tot[a]<tot[b]?1:-1;});
+    const zAx=rank[0];
+    const zSgn=bins[zAx]>=0?1:-1;
+    /* \u5269\u4f59\u4e24\u8f74\u53d6\u5305\u5bb9\u4f53\u66f4\u957f\u7684\u4e00\u8f74\u671d+X */
+    const bb0=new THREE.Box3().setFromBufferAttribute(geometry.attributes.position);
+    const sz=new THREE.Vector3(); bb0.getSize(sz);
+    const cand=rank.filter(function(a){return a!==zAx;})
+      .sort(function(a,b){
+        return sz[AX.indexOf(a)]<sz[AX.indexOf(b)]?1:-1;
+      });
+    const xAx=cand[0];
+    const xSgn=bins[xAx]>=0?1:-1;
+    const fromZ=new THREE.Vector3(); fromZ.setComponent(AX.indexOf(zAx),zSgn);
+    const fromX=new THREE.Vector3(); fromX.setComponent(AX.indexOf(xAx),xSgn);
+    const q=new THREE.Quaternion().setFromUnitVectors(fromZ,new THREE.Vector3(0,0,1));
+    const xAfter=fromX.clone().applyQuaternion(q);
+    /* \u56db\u5143\u6570\u8f74\u89d2\u4e3a\u534a\u89d2 */
+    const th=Math.atan2(-xAfter.y,xAfter.x)*0.5;
+    q.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),th));
+    /* \u5927\u9762\u671d\u4e0b\uff08\u8d34\u5de5\u4f5c\u53f0\uff09= \u5148\u7ed5 X \u7ffb\u8f6c 180\u00b0 */
+    if(flipMode){
+      q.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI));
+    }
+    /* NX Z \u671d\u4e0a -> three.js \u89c6\u56fe Y \u671d\u4e0a */
+    q.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-Math.PI/2));
+    modelQuat.copy(q);
+    geometry.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q));
+    straightApplied=true;
+  }
+  geometry.computeBoundingBox();
+  const bb=geometry.boundingBox;
+  const c=new THREE.Vector3(); bb.getCenter(c);
+  straightenOffset=new THREE.Vector3(-c.x,-bb.min.y,-c.z);
+  geometry.translate(-c.x,-bb.min.y,-c.z);
+  const size=new THREE.Vector3(); bb.getSize(size);
+  const maxDim=Math.max(size.x,size.y,size.z)||1;
+  const sc=120/maxDim;
+  mesh.scale.setScalar(sc);
+  camera.position.set(60,110,200);
+  camera.lookAt(0,size.y*sc*0.5,0);
+  defaultCamPos=camera.position.clone();
+  defaultCamTarget=new THREE.Vector3(0,size.y*sc*0.5,0);
+  if(faceData)buildFeatureEdges(geometry,faceData);
+  if(lastOpsData.length)buildToolLines();
+  if(originsVisible)buildOriginMarkers();
+  buildBBox();
+  document.getElementById('status').textContent=flipMode?
+    '\u96f6\u4ef6\u5df2\u6446\u6b63\uff08\u6700\u5927\u9762\u671d\u4e0b/\u8d34\u5de5\u4f5c\u53f0\uff09':
+    '\u96f6\u4ef6\u5df2\u6446\u6b63\uff08\u6700\u5927\u9762\u671d\u4e0a\uff09';
+}
+function flipPart(){
+  if(!mesh||!geometry){
+    document.getElementById('status').textContent='请先上传并加载零件，再点反向';
+    return;
+  }
+  flipMode=!flipMode;
+  straighten(true);
+}
+const ORIGIN_COLORS={'+Z':0xff6666,'-Z':0xaa3333,'+X':0x66ff88,'-X':0x338855,
+                     '+Y':0x66aaff,'-Y':0x3355aa};
+function toggleOrigins(){
+  if(!setupOrigins){
+    document.getElementById('status').textContent='请先完成一键编程分析，才有分中原点';
+    return;
+  }
+  originsVisible=!originsVisible;
+  buildOriginMarkers();
+  document.getElementById('originBtn').textContent=
+    originsVisible?'隐藏分中原点':'显示分中原点';
+  document.getElementById('status').textContent=originsVisible?
+    '已显示各加工方向的分中原点（球心=包容体外切面中心）':'已隐藏分中原点';
+}
+function buildOriginMarkers(){
+  if(originGroup&&originGroup.parent){originGroup.parent.remove(originGroup);
+    originGroup.traverse(function(o){if(o.geometry)o.geometry.dispose();
+      if(o.material)o.material.dispose();});}
+  originGroup=null;
+  if(!originsVisible||!setupOrigins||!mesh)return;
+  const g=new THREE.Group();
+  const m=new THREE.Matrix4().makeRotationFromQuaternion(modelQuat)
+    .setPosition(straightenOffset.x,straightenOffset.y,straightenOffset.z);
+  g.matrixAutoUpdate=false;
+  g.matrix.copy(m);
+  const axisLen=6;
+  Object.keys(setupOrigins).forEach(function(dir){
+    const o=setupOrigins[dir];
+    if(!o||o.length<3)return;
+    const p=new THREE.Vector3(o[0],o[1],o[2]);
+    const col=ORIGIN_COLORS[dir]||0xffffff;
+    const sph=new THREE.Mesh(new THREE.SphereGeometry(1.6,12,10),
+      new THREE.MeshBasicMaterial({color:col}));
+    sph.position.copy(p);
+    g.add(sph);
+    const axes=[[[axisLen,0,0],0xff4444],[[0,axisLen,0],0x44ff44],
+                [[0,0,axisLen],0x4488ff]];
+    axes.forEach(function(ax){
+      const geo=new THREE.BufferGeometry().setFromPoints(
+        [p.clone(),p.clone().add(new THREE.Vector3(ax[0][0],ax[0][1],ax[0][2]))]);
+      g.add(new THREE.Line(geo,new THREE.LineBasicMaterial({color:ax[1]})));
+    });
+  });
+  mesh.add(g);
+  originGroup=g;
+}
+function resetView(){
+  if(defaultCamPos)camera.position.copy(defaultCamPos);
+  if(defaultCamTarget)camera.lookAt(defaultCamTarget);
+}
+function toggleBBox(){
+  bboxVisible=!bboxVisible;
+  if(bboxGroup)bboxGroup.visible=bboxVisible;
+  updateBBoxBtn();
+}
+function updateBBoxBtn(){
+  document.getElementById('bboxBtn').textContent=bboxVisible?'\u9690\u85cf\u5305\u5bb9\u4f53':'\u663e\u793a\u5305\u5bb9\u4f53';
+}
+function pickTriangle(event){
+  const rect=renderer.domElement.getBoundingClientRect();
+  mouse.x=((event.clientX-rect.left)/rect.width)*2-1;
+  mouse.y=-((event.clientY-rect.top)/rect.height)*2+1;
+  raycaster.setFromCamera(mouse,camera);
+  const hits=raycaster.intersectObject(mesh,false);
+  return hits.length>0?hits[0]:null;
+}
+function onPick(event){
+  if(!mesh)return;
+  if(viewDragMoved>6){viewDragMoved=0;return;}
+  viewDragMoved=0;
+  const hit=pickTriangle(event);
+  if(!hit)return;
+  const f=faceOfTriangle(hit.faceIndex);
+  if(!f)return;
+  if(selectedFaces.has(f.face_id)){selectedFaces.delete(f.face_id);}
+  else{selectedFaces.add(f.face_id);}
+  paintAll();
+  showFaceInfo(f);
+  updateSelList();
+}
+function showFaceInfo(f){
+  const el=document.getElementById('faceInfo');
+  let html='';
+  html+='<div class="row"><span class="k">面 ID</span><span class="v">'+f.face_id+'</span></div>';
+  html+='<div class="row"><span class="k">类型</span><span class="v">'+f.type+'</span></div>';
+  html+='<div class="row"><span class="k">方向</span><span class="v">'+f.direction+' ('+f.direction_name+')</span></div>';
+  if(f.diameter)html+='<div class="row"><span class="k">直径</span><span class="v">Ø'+f.diameter+' mm</span></div>';
+  html+='<div class="row"><span class="k">法向</span><span class="v">['+f.normal.join(', ')+']</span></div>';
+  if(f.center)html+='<div class="row"><span class="k">中心</span><span class="v">['+f.center.join(', ')+']</span></div>';
+  html+='<div class="row"><span class="k">三角形</span><span class="v">'+f.tri_count+'</span></div>';
+  el.innerHTML=html;
+}
+function updateSelList(){
+  const list=document.getElementById('selList');
+  document.getElementById('selCount').textContent=selectedFaces.size;
+  list.innerHTML='';
+  if(!faceData)return;
+  selectedFaces.forEach(fid=>{
+    const f=faceData.faces.find(x=>x.face_id===fid);
+    if(!f)return;
+    const div=document.createElement('div');
+    div.className='sel-item';
+    const c=baseColorFor(f);
+    div.innerHTML='<span class="dot" style="background:rgb('+c.map(v=>Math.round(v*255)).join(',')+')"></span>'
+      +'面 '+fid+' · '+f.type+' ('+f.direction+')'+(f.diameter?' Ø'+f.diameter:'');
+    div.onclick=()=>{selectedFaces.delete(fid);paintAll();updateSelList();};
+    list.appendChild(div);
+  });
+}
+function clearSelection(){selectedFaces.clear();paintAll();updateSelList();}
+function applyFilter(){
+  const tf=document.getElementById('typeFilter').value;
+  const df=document.getElementById('dirFilter').value;
+  if(!faceData)return;
+  for(const f of faceData.faces){
+    const visible=(!tf||f.type===tf)&&(!df||f.direction===df);
+    const color=visible?(selectedFaces.has(f.face_id)?SEL_COLOR:
+            (highlightedFaces.has(f.face_id)?FEATURE_COLOR:BASE_COLOR)):[0.13,0.14,0.17];
+    paintTriangleRange(f,color);
+  }
+  colorAttr.needsUpdate=true;
+}
+let selectedFiles=[];
+document.getElementById('fileInput').addEventListener('change',e=>{
+  selectedFiles=Array.from(e.target.files);
+  const names=selectedFiles.map(f=>f.name).join(', ');
+  document.getElementById('fileName').textContent=names||'未选择文件';
+  if(selectedFiles.length>0)uploadFiles();
+});
+async function uploadFiles(){
+  if(selectedFiles.length===0)return;
+  const fd=new FormData();
+  selectedFiles.forEach(f=>fd.append('files',f));
+  document.getElementById('analyzeBtn').disabled=true;
+  document.getElementById('status').textContent='读取原始模型...';
+  try{
+    const resp=await fetch('/upload',{method:'POST',body:fd});
+    const data=await resp.json();
+    if(data.error){document.getElementById('status').textContent='上传失败: '+data.error;return;}
+    currentJob=data.job_id;
+    try{history.replaceState(null,'','?job='+currentJob);}catch(e){}
+    resetToolpaths();
+    setupOrigins=null;originsVisible=false;
+    if(originGroup&&originGroup.parent){originGroup.parent.remove(originGroup);originGroup=null;}
+    document.getElementById('originBtn').textContent='显示分中原点';
+    pollStatus();
+  }catch(err){
+    document.getElementById('status').textContent='上传失败';
+  }
+}
+document.getElementById('analyzeBtn').addEventListener('click',async()=>{
+  if(!currentJob)return;
+  const fd=new FormData();
+  fd.append('mesh',document.getElementById('meshToggle').checked?'1':'0');
+  document.getElementById('analyzeBtn').disabled=true;
+  resetToolpaths();
+  document.getElementById('status').textContent='已清除旧刀路，分析中...';
+  try{
+    const resp=await fetch('/analyze/'+currentJob,{method:'POST',body:fd});
+    const data=await resp.json();
+    if(data.error){document.getElementById('status').textContent='启动失败: '+data.error;document.getElementById('analyzeBtn').disabled=false;return;}
+    pollStatus();
+  }catch(err){
+    document.getElementById('status').textContent='启动失败';
+    document.getElementById('analyzeBtn').disabled=false;
+  }
+});
+async function pollStatus(){
+  if(!currentJob)return;
+  try{
+    const resp=await fetch('/status/'+currentJob);
+    if(resp.status===404){
+      currentJob=null;
+      try{history.replaceState(null,'',location.pathname);}catch(e){}
+      document.getElementById('status').textContent='任务已失效，请重新选择零件文件';
+      document.getElementById('analyzeBtn').disabled=true;
+      return;
+    }
+    const data=await resp.json();
+    document.getElementById('status').textContent=data.progress||data.status;
+    if(data.stage==='ready'&&data.results&&data.results.length>0){
+      bboxVisible=false;
+      renderPreview(data.results);
+      document.getElementById('analyzeBtn').disabled=false;
+      const r=data.results.find(x=>x.mesh_url);
+      if(r)loadModel('/results/'+currentJob+'/'+r.mesh_url+'/model.stl',
+                     '/results/'+currentJob+'/'+r.mesh_url+'/face_data.json');
+      return;
+    }
+    if(data.stage==='done'){
+      bboxVisible=true;
+      document.getElementById('analyzeBtn').disabled=false;
+      if(data.results&&data.results.length>0){
+        renderResults(data.results);
+        if(data.toolpaths&&data.toolpaths.length)appendToolpaths(data.toolpaths);
+        const r=data.results.find(x=>x.mesh_url);
+        if(r)loadModel('/results/'+currentJob+'/'+r.mesh_url+'/model.stl',
+                       '/results/'+currentJob+'/'+r.mesh_url+'/face_data.json');
+      }
+      return;
+    }
+    if(data.stage==='toolpath'){
+      setTimeout(pollStatus,2000);
+      return;
+    }
+    if(data.stage==='toolpath_done'){
+      bboxVisible=true;
+      tpRunning=false;
+      document.getElementById('analyzeBtn').disabled=false;
+      if(data.results&&data.results.length>0)renderResults(data.results);
+      appendToolpaths(data.toolpaths||[]);
+      document.getElementById('status').textContent=data.progress||'刀路完成';
+      return;
+    }
+    if(data.stage==='error'){
+      document.getElementById('analyzeBtn').disabled=false;
+      tpRunning=false;
+      return;
+    }
+    setTimeout(pollStatus,2000);
+  }catch(err){setTimeout(pollStatus,3000);}
+}
+function purgeToolGroups(){
+  const doomed=[];
+  scene.traverse(function(o){
+    if(o&&o.userData&&o.userData.isToolpath)doomed.push(o);
+  });
+  doomed.forEach(function(o){
+    if(o.parent)o.parent.remove(o);
+    if(o.traverse)o.traverse(function(x){
+      if(x.geometry)x.geometry.dispose();
+      if(x.material)x.material.dispose();
+    });
+  });
+  if(toolGroup){
+    toolGroup.visible=false;
+    if(toolGroup.parent)toolGroup.parent.remove(toolGroup);
+    toolGroup=null;
+  }
+  toolOps=[];
+}
+function resetToolpaths(){
+  purgeToolGroups();
+  toolOps=[];toolVisiblePrev=[];lastOpsData=[];currentOp=-1;toolShowAll=false;
+  document.querySelectorAll('.op-row,.op-head').forEach(function(el){el.remove();});
+}
+function renderResults(results){
+  featRows=[];setupIds=[];resetToolpaths();
+  const el=document.getElementById('results');
+  el.innerHTML='';
+  results.forEach((r,ri)=>{
+    if(!setupOrigins&&r.setup_origins)setupOrigins=r.setup_origins;
+    const div=document.createElement('div');
+    div.className='part';
+    let html='<b>'+(r.file||r.name||'?')+'</b>';
+    var faceInfo = (r.faces_before_opt && r.faces_before_opt != r.faces) ? ('面 '+r.faces_before_opt+'→'+r.faces+' 已优化') : ('面 '+(r.faces||'?'));
+    html+='<div class="meta">实体 '+r.bodies+' · '+faceInfo+' · 特征 '+(r.features||0)+'</div>';
+    if(r.curves_deleted)html+='<div class="meta">清理曲线 '+r.curves_deleted+' 条</div>';
+    if(r.feature_types)html+='<div class="meta">'+JSON.stringify(r.feature_types)+'</div>';
+    if(r.feature_list&&r.feature_list.length){
+      html+='<details class="feat"><summary>\u7279\u5f81\u660e\u7ec6 '+r.feature_list.length+' \u00b7 \u70b9\u51fb\u9ad8\u4eae</summary>';
+      r.feature_list.forEach(function(ft){
+        var ids=(ft.face_tags||[]).map(function(t){return tag2face[t];}).filter(function(x){return x!==undefined;});
+        var ri=featRows.length;
+        featRows.push({name:(ft.name||''),ids:ids,tags:(ft.face_tags||[])});
+        var chain=(ft.plan||[]).map(function(pp){return pp.op;}).join('\u2192');
+        html+='<div class="feat-row" style="cursor:pointer" onclick="_toggleFeature('+ri+')">'
+          +'<span>'+(ft.name||'')+'</span><em>'+(ft.type||'')+' \u00b7 '+ids.length+'\u9762'
+          +((ft.dia>0)?(' \u00b7 \u00d8'+ft.dia):'')
+          +((ft.reach==='blocked')?(' \u00b7 \u906e\u6321@'+ft.reach_blocked_at+'mm'):'')
+          +(chain?(' \u00b7 '+chain):'')+'</em></div>';
+      });
+      html+='</details>';
+    }
+    if(r.mesh_faces)html+='<div class="meta">网格面 '+r.mesh_faces+' · 三角形 '+r.mesh_triangles+'</div>';
+    if(r.mesh_skipped)html+='<div class="meta">未生成 3D 预览（仅分析）</div>';
+    if(r.nx_error)html+='<div class="meta" style="color:#ff7766">NX: '+r.nx_error+'</div>';
+    if(r.mesh_error)html+='<div class="meta" style="color:#c9a227">预览: '+r.mesh_error+'</div>';
+    if(r.error)html+='<div class="meta" style="color:#ff7766">'+r.error+'</div>';
+    if(r.setups&&r.setups.length){
+      r.setups=r.setups.filter(function(x){return x.features&&x.features.length>0;});
+    }
+    if(r.setups&&r.setups.length){
+      html+='<details class="feat"><summary>\u88c5\u5939\u65b9\u4f4d\u4e0e\u5de5\u5e8f '+r.setups.length+' \u00b7 \u70b9\u51fb\u7279\u5f81\u5728\u6a21\u578b\u4e0a\u9ad8\u4eae</summary>';
+      r.setups.forEach(function(s2){
+        var ops=(s2.operations||[]).join(' \u2192 ')||'-';
+        var tools=s2.tools?Object.keys(s2.tools).map(function(k){return s2.tools[k];}).join(', '):'';
+        var allIds=[];
+        var si=setupIds.length;
+        html+='<details class="feat" style="margin-left:10px" ontoggle="onSetupToggle('+si+')"><summary>'
+          +(s2.direction||'')+' '+(s2.name||'')+' \u00b7 '
+          +((s2.features||[]).length)+'\u7279\u5f81 \u00b7 '+(s2.face_count||0)+'\u9762</summary>';
+        html+='<div class="feat-row"><span>\u5de5\u5e8f\u94fe</span><em>'+ops+'</em></div>';
+        if(s2.merged)html+='<div class="feat-row"><span>\u5408\u5e76\u65b9\u5411</span><em>'+s2.merged.join(' ')+'</em></div>';
+        if(s2.origin)html+='<div class="feat-row"><span>\u5206\u4e2d\u539f\u70b9</span><em>'
+          +s2.origin.map(function(v){return (+v).toFixed(1);}).join(', ')+'</em></div>';
+        if(tools)html+='<div class="feat-row"><span>\u5200\u5177</span><em>'+tools+'</em></div>';
+        (s2.features||[]).forEach(function(f){
+          var ids=(f.face_tags||[]).map(function(t){return tag2face[t];}).filter(function(x){return x!==undefined;});
+          allIds=allIds.concat(ids);
+          var ri=featRows.length;
+          featRows.push({name:(f.name||''),ids:ids,tags:(f.face_tags||[])});
+          var chain2=(f.plan||[]).join('\u2192');
+          html+='<div class="feat-row" style="cursor:pointer" onclick="_toggleFeature('+ri+')">'
+            +'<span>'+(f.name||'')+'</span><em>'+((f.operations||[]).join('/')||(f.type||''))
+            +(chain2?(' \u00b7 '+chain2):'')
+            +((f.reach==='blocked')?(' \u00b7 \u906e\u6321@'+f.reach_blocked_at+'mm'):'')
+            +' \u00b7 '+ids.length+'\u9762</em></div>';
+        });
+        setupIds.push(allIds);
+        html+='</details>';
+      });
+      html+='</details>';
+    }
+    if(r.blank)html+='<div class="meta">\u6bdb\u576f '+r.blank.length+' \u00d7 '+r.blank.width+' \u00d7 '+r.blank.height+' mm</div>';
+    if(r.stock&&r.stock.source)html+='<div class="meta">\u6bdb\u576f\u5b9a\u4e49: '+r.stock.source+'</div>';
+    if(r.part_plan&&r.part_plan.ops&&r.part_plan.ops.length){
+      html+='<details class="feat"><summary>\u6a21\u5723\u5de5\u827a\u94fe\uff08\u6bdb\u576f\u2192\u6210\u54c1\uff09\u00b7 '+(r.part_plan.name||'')+'</summary>';
+      r.part_plan.ops.forEach(function(o){
+        html+='<div class="feat-row"><span>'+o.op+'</span><em>kind '+o.kind+' \u00b7 '+(o.tool||'')+'</em></div>';
+      });
+      html+='</details>';
+    }
+    if(r.roughing_plan)html+='<div class="meta">\u5f00\u7c97: '+r.roughing_plan.tool+' \u00b7 \u5c42\u6df1'+r.roughing_plan.stepdown+'mm \u00b7 \u4fa7\u4f59'+r.roughing_plan.side_stock+'</div>';
+    if(r.mesh_url){
+      html+='<button class="ghost" style="margin-top:6px" onclick="loadModel(\'/results/'+currentJob+'/'+r.mesh_url+'/model.stl\',\'/results/'+currentJob+'/'+r.mesh_url+'/face_data.json\')">\u67e5\u770b\u4f18\u5316\u540e</button>';
+    }
+    if(r.preview_url){
+      html+='<button class="ghost" style="margin-top:6px;margin-left:6px" onclick="loadModel(\'/results/'+currentJob+'/'+r.preview_url+'/model.stl\',\'/results/'+currentJob+'/'+r.preview_url+'/face_data.json\')">查看原始</button>';
+    }
+    if(r.report_url){
+      html+='<a class="ghost" style="display:inline-block;margin-top:6px;margin-left:6px;text-decoration:none" href="/results/'+currentJob+'/'+r.report_url+'" download>下载分析 JSON</a>';
+    }
+    if(r.setup_url){
+      html+='<a class="ghost" style="display:inline-block;margin-top:6px;margin-left:6px;text-decoration:none" href="/results/'+currentJob+'/'+r.setup_url+'" download>装夹 JSON</a>';
+    }
+    if(r.cam_prt_url){
+      html+='<a class="ghost" style="display:inline-block;margin-top:6px;margin-left:6px;text-decoration:none" href="/results/'+currentJob+'/'+r.cam_prt_url+'" download>下载NX刀轨部件(.prt)</a>';
+    }
+    if((r.file||'').toLowerCase().endsWith('.prt')){
+      html+='<button class="ghost" style="margin-top:6px;margin-left:6px" onclick="readPaths('+ri+')">读取NX刀轨</button>';
+    }
+    var fl=(r.file||'').toLowerCase();
+    if(fl.endsWith('.cls')||fl.endsWith('.clsf')||fl.endsWith('.nc')||fl.endsWith('.txt')){
+      html+='<button class="ghost" style="margin-top:6px;margin-left:6px" onclick="readCl('+ri+')">解析刀轨(CLSF/NC)</button>';
+    }
+    html+='<button class="ghost" style="margin-top:6px;margin-left:6px" onclick="runToolpaths()">生成开粗刀路</button>';
+    div.innerHTML=html;
+    el.appendChild(div);
+  });
+}
+let tpRunning=false;
+async function runToolpaths(){
+  if(!currentJob||tpRunning)return;
+  tpRunning=true;
+  document.getElementById('status').textContent='生成开粗+特征刀路...';
+  try{
+    const resp=await fetch('/toolpaths/'+currentJob,{method:'POST'});
+    const data=await resp.json();
+    if(data.error){document.getElementById('status').textContent='启动失败: '+data.error;tpRunning=false;return;}
+    pollStatus();
+  }catch(err){
+    document.getElementById('status').textContent='启动失败';
+    tpRunning=false;
+  }
+}
+function appendToolpaths(list){
+  resetToolpaths();
+  const el=document.getElementById('results');
+  const head=document.createElement('div');
+  head.className='part op-head';
+  head.innerHTML='<b>开粗 + 特征刀路</b>';
+  el.insertBefore(head,el.firstChild);
+  list.forEach(function(t){
+    const div=document.createElement('div');
+    div.className='part';
+    let html='<b>'+(t.file||'?')+'</b>';
+    html+='<div class="meta">特征 '+(t.features||0)+' · 工序 '+(t.operations||0)+' · 用时 '+(t.time_s||0)+'s'
+      +(t.toolpath_ok?' · 刀路OK':' · 刀路失败')+'</div>';
+    if(t.collision_summary)html+='<div class="meta">NX干涉检查: '
+      +(t.collision_summary.ops_checked-t.collision_summary.ops_collisions)+'/'
+      +t.collision_summary.ops_checked+' 道工序无干涉</div>';
+    if(t.nc_url)html+='<a class="ghost" style="display:inline-block;margin-top:6px;text-decoration:none" href="/results/'+currentJob+'/'+t.nc_url+'" download>下载 '+t.nc_url+'</a>';
+    if(t.ops_data&&t.ops_data.length){
+      html+='<div class="feat-row" style="margin-top:4px"><span style="color:#7f8ea3">\u5de5\u5e8f\u5217\u8868\uff08NX \u5f0f\uff09</span><em>'
+        +'<a href="javascript:showAllOps()" style="color:#4fd1ff">\u663e\u793a\u5168\u90e8</a> / '
+        +'<a href="javascript:hideAllOps()" style="color:#4fd1ff">\u9690\u85cf\u5168\u90e8</a></em></div>';
+      t.ops_data.forEach(function(op){
+        var gi=lastOpsData.length;
+        lastOpsData.push(op);
+        html+='<div class="feat-row op-row" id="oprow_'+gi+'" style="cursor:pointer" onclick="selectToolOp('+gi+')">'
+          +'<span>'+(op.name||('OP_'+(gi+1)))
+          +(op.tool?'<span style="color:#7f8ea3;margin-left:6px">['+op.tool+']</span>':'')
+          +'</span><em>'+(op.moves||0)+'\u70b9</em></div>';
+      });
+    }
+    if(t.error)html+='<div class="meta" style="color:#ff7766">'+t.error+'</div>';
+    div.innerHTML=html;
+    el.appendChild(div);
+  });
+  if(mesh&&lastOpsData.length&&buildToolLines()){
+    toolOps.forEach(function(l){if(l)l.visible=true;});
+    toolVisiblePrev=toolOps.map(function(l){return !!(l&&l.visible);});
+    toolShowAll=false;
+    document.getElementById('status').textContent='\u5df2\u663e\u793a\u5200\u8def '+lastOpsData.length+' \u9053';
+  }else if(lastOpsData.length){
+    toolShowAll=true;
+  }
+}
+function _toggleFeature(i){
+  const row=featRows[i];
+  if(!row)return;
+  const key='f'+i;
+  if(currentFeatKey===key){
+    highlightedFaces=new Set();currentFeatKey='';
+    document.getElementById('status').textContent='\u5df2\u53d6\u6d88\u9ad8\u4eae';
+  }else{
+    const ids=row.ids||[];
+    if(ids.length===0){
+      if(row.tags&&row.tags.length&&currentJob){
+        pendingHighlight=row.tags.slice();currentFeatKey=key;
+        document.getElementById('status').textContent='\u5207\u6362\u5230\u4f18\u5316\u540e\u6a21\u578b...';
+        loadModel('/results/'+currentJob+'/mesh_0/model.stl','/results/'+currentJob+'/mesh_0/face_data.json');
+        return;
+      }
+      document.getElementById('status').textContent='\u6b64\u7ed3\u679c\u65e0\u9762\u5bf9\u5e94\uff0c\u8bf7\u91cd\u65b0\u5206\u6790';
+      return;
+    }
+    highlightedFaces=new Set(ids);currentFeatKey=key;
+    document.getElementById('status').textContent='\u9ad8\u4eae: '+row.name+' ('+ids.length+'\u9762)';
+  }
+  paintAll();
+}
+function onSetupToggle(i){
+  const d=event.target;
+  const ids=setupIds[i]||[];
+  if(d&&d.open){
+    highlightedFaces=new Set(ids);currentFeatKey='setup'+i;
+    document.getElementById('status').textContent='\u9ad8\u4eae\u88c5\u5939\u5168\u90e8\u7279\u5f81 ('+ids.length+'\u9762)';
+  }else{
+    highlightedFaces=new Set();currentFeatKey='';
+    document.getElementById('status').textContent='\u5df2\u53d6\u6d88\u9ad8\u4eae';
+  }
+  paintAll();
+}
+function buildFeatureEdges(geo,fd){
+  if(edgeLines){if(edgeLines.parent)edgeLines.parent.remove(edgeLines);
+    edgeLines.geometry.dispose();edgeLines.material.dispose();edgeLines=null;}
+  if(!geo||!fd||!fd.faces)return;
+  const pos=geo.attributes.position;
+  const triCount=Math.floor(pos.count/3);
+  const ranges=fd.faces.map(function(f){return [f.tri_start,f.tri_start+f.tri_count,f.face_id];});
+  let ri=0;const triFace=new Array(triCount);
+  for(let t=0;t<triCount;t++){
+    while(ri<ranges.length-1&&t>=ranges[ri][1])ri++;
+    triFace[t]=ranges[ri][2];
+  }
+  const map=new Map();
+  function keyOf(i){
+    return Math.round(pos.getX(i)*1000)+'_'+Math.round(pos.getY(i)*1000)+'_'+Math.round(pos.getZ(i)*1000);
+  }
+  for(let t=0;t<triCount;t++){
+    const f=triFace[t],a=t*3,b=a+1,c=a+2;
+    const es=[[a,b],[b,c],[c,a]];
+    for(const e of es){
+      const ka=keyOf(e[0]),kb=keyOf(e[1]);
+      const k=ka<kb?ka+'|'+kb:kb+'|'+ka;
+      const rec=map.get(k);
+      if(rec===undefined){map.set(k,{f1:f,f2:null,pa:e[0],pb:e[1]});}
+      else if(rec.f2===null){rec.f2=f;}
+    }
+  }
+  const pts=[];
+  map.forEach(function(rec){
+    if(rec.f2!==null&&rec.f2!==rec.f1){
+      pts.push(new THREE.Vector3(pos.getX(rec.pa),pos.getY(rec.pa),pos.getZ(rec.pa)));
+      pts.push(new THREE.Vector3(pos.getX(rec.pb),pos.getY(rec.pb),pos.getZ(rec.pb)));
+    }
+  });
+  if(pts.length===0)return;
+  edgeLines=new THREE.LineSegments(
+    new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({color:0x30333a}));
+  mesh.add(edgeLines);
+}
+const TOOL_COLORS=['#00ffcc','#ff8cff','#ffd74f','#7dff7d','#7da8ff','#ff9d66','#ff6f9d','#ccff66','#66fff2','#ffb0ff'];
+function buildToolLines(){
+  if(!mesh||!lastOpsData.length)return false;
+  if(toolGroup){mesh.remove(toolGroup);
+    toolGroup.traverse(function(o){if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});
+    toolGroup=null;}
+  toolOps=[];
+  toolGroup=new THREE.Group();
+  toolGroup.userData.isToolpath=true;
+  const m=new THREE.Matrix4().makeRotationFromQuaternion(modelQuat)
+    .setPosition(straightenOffset.x,straightenOffset.y,straightenOffset.z);
+  toolGroup.matrixAutoUpdate=false;
+  toolGroup.matrix.copy(m);
+  lastOpsData.forEach(function(op,idx){
+    const pth=op.path||null;
+    let cutPts=[],rapPts=[];
+    if(pth&&pth.length){
+      pth.forEach(function(e){(e[3]?cutPts:rapPts).push(new THREE.Vector3(e[0],e[1],e[2]));});
+    }else if(op.points&&op.points.length){
+      op.points.forEach(function(p){cutPts.push(new THREE.Vector3(p[0],p[1],p[2]));});
+    }else{toolOps.push(null);return;}
+    const grp=new THREE.Group();
+    if(cutPts.length>1){
+      grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(cutPts),
+        new THREE.LineBasicMaterial({color:0x4a7dff})));
+    }
+    if(rapPts.length>1){
+      const g=new THREE.BufferGeometry().setFromPoints(rapPts);
+      const l=new THREE.Line(g,new THREE.LineDashedMaterial({color:0xff5555,dashSize:1.6,gapSize:1.2}));
+      l.computeLineDistances();
+      grp.add(l);
+    }
+    grp.visible=!!(toolShowAll||toolVisiblePrev[idx]);
+    toolGroup.add(grp);
+    toolOps.push(grp);
+  });
+  mesh.add(toolGroup);
+  return true;
+}
+function toggleToolOp(i){
+  if(!mesh){document.getElementById('status').textContent='\u6a21\u578b\u672a\u52a0\u8f7d';return;}
+  if(!toolOps.length&&!buildToolLines()){return;}
+  const ln=toolOps[i];
+  if(!ln){document.getElementById('status').textContent='\u8be5\u5de5\u5e8f\u65e0\u5200\u8def\u70b9\u4f4d';return;}
+  ln.visible=!ln.visible;
+  toolVisiblePrev[i]=ln.visible;
+  document.getElementById('status').textContent=(ln.visible?'\u663e\u793a':'\u9690\u85cf')
+    +' \u5200\u8def: '+lastOpsData[i].name+' ('+lastOpsData[i].moves+'\u70b9)';
+}
+function _clearOpRows(){
+  document.querySelectorAll('.op-row').forEach(function(el){el.style.background='';});
+}
+function showAllOps(){
+  if(!mesh)return;
+  if(!toolOps.length&&!buildToolLines())return;
+  toolOps.forEach(function(l){if(l)l.visible=true;});
+  toolVisiblePrev=toolOps.map(function(l){return !!(l&&l.visible);});
+  currentOp=-1;
+  document.getElementById('status').textContent='\u663e\u793a\u5168\u90e8\u5200\u8def '+lastOpsData.length+' \u9053';
+}
+function hideAllOps(){
+  toolOps.forEach(function(l){if(l)l.visible=false;});
+  toolVisiblePrev=toolOps.map(function(){return false;});
+  currentOp=-1;_clearOpRows();
+  document.getElementById('status').textContent='\u5df2\u9690\u85cf\u5168\u90e8\u5200\u8def';
+}
+function selectToolOp(i){
+  if(!mesh)return;
+  if(!toolOps.length&&!buildToolLines())return;
+  const again=(currentOp===i&&toolOps[i]&&toolOps[i].visible);
+  toolOps.forEach(function(l){if(l)l.visible=false;});
+  toolVisiblePrev=toolOps.map(function(){return false;});
+  _clearOpRows();
+  if(again||!toolOps[i]){
+    currentOp=-1;
+    document.getElementById('status').textContent='\u5df2\u9690\u85cf\u5200\u8def';
+    return;
+  }
+  toolOps[i].visible=true;toolVisiblePrev[i]=true;currentOp=i;
+  const row=document.getElementById('oprow_'+i);
+  if(row)row.style.background='#2a3550';
+  document.getElementById('status').textContent='\u5200\u8def: '+lastOpsData[i].name
+    +' ('+lastOpsData[i].moves+'\u70b9)';
+}
+function renderPreview(results){
+  const el=document.getElementById('results');
+  el.innerHTML='<div class="part" style="color:#7f8ea3">已显示原始模型（未优化）。点击“开始分析”进行清线、优化面与特征识别。</div>';
+  results.forEach((r,ri)=>{
+    const div=document.createElement('div');
+    div.className='part';
+    let html='<b>'+(r.file||'?')+'</b>';
+    html+='<div class="meta">原始面 '+(r.faces||'?')+'</div>';
+    if(r.mesh_faces)html+='<div class="meta">面片 '+r.mesh_faces+' · 三角形 '+r.mesh_triangles+'</div>';
+    if(r.mesh_url){
+      html+='<button class="ghost" style="margin-top:6px" onclick="loadModel(\'/results/'+currentJob+'/'+r.mesh_url+'/model.stl\',\'/results/'+currentJob+'/'+r.mesh_url+'/face_data.json\')">查看原始</button>';
+    }
+    if((r.file||'').toLowerCase().endsWith('.prt')){
+      html+='<button class="ghost" style="margin-top:6px;margin-left:6px" onclick="readPaths('+ri+')">读取NX刀轨</button>';
+    }
+    div.innerHTML=html;
+    el.appendChild(div);
+  });
+}
+async function readPaths(idx){
+  if(!currentJob)return;
+  document.getElementById('status').textContent='读取 PRT 刀轨...';
+  try{
+    const resp=await fetch('/readpaths/'+currentJob+'/'+idx,{method:'POST'});
+    const d=await resp.json();
+    if(d.error){document.getElementById('status').textContent='读取失败: '+d.error;return;}
+    if(d.toolpath){appendToolpaths([d.toolpath]);}
+    else{document.getElementById('status').textContent='未读到刀轨';}
+  }catch(err){
+    document.getElementById('status').textContent='读取失败';
+  }
+}
+async function readCl(idx){
+  if(!currentJob)return;
+  document.getElementById('status').textContent='解析刀轨文件...';
+  try{
+    const resp=await fetch('/readcl/'+currentJob+'/'+idx,{method:'POST'});
+    const d=await resp.json();
+    if(d.error){document.getElementById('status').textContent='解析失败: '+d.error;return;}
+    if(d.toolpath){appendToolpaths([d.toolpath]);}
+  }catch(err){
+    document.getElementById('status').textContent='解析失败';
+  }
+}
+function loadDefaultModel(){loadModel('/results/model.stl','/results/face_data.json');}
+initThree();
+(function(){
+  const q=new URLSearchParams(location.search);
+  const job=q.get('job'), m=q.get('mesh');
+  if(job&&m){
+    currentJob=job;
+    bboxVisible=q.get('bbox')==='1';
+    loadModel('/results/'+job+'/'+m+'/model.stl','/results/'+job+'/'+m+'/face_data.json');
+    fetch('/status/'+job).then(function(r){return r.json();}).then(function(d){
+      if(d.stage==='ready'&&d.results)renderPreview(d.results);
+      else if(d.results)renderResults(d.results);
+      if(d.toolpaths&&d.toolpaths.length)appendToolpaths(d.toolpaths);
+    }).catch(function(){});
+  }
+  else if(q.get('demo')==='1'){loadDefaultModel();}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,466 @@
+{
+  "part": {
+    "name": "ALM350-DP04-J027-V1_step",
+    "total_features": 22
+  },
+  "analysis_timestamp": "2026-11-30T22:25:06.902133",
+  "analysis_method": "Reachability-based setup merging",
+  "merge_rules": [
+    "Planar faces (normal perpendicular to Z) -> side-mill from Z setup",
+    "+Z faces -> direct from +Z setup",
+    "-Z faces -> flip to -Z setup",
+    "Holes along Y axis -> separate Y-axis setup"
+  ],
+  "setup_analysis": {
+    "minimum_setups": 3,
+    "setups": [
+      {
+        "setup_number": 1,
+        "direction": "+Z",
+        "name": "正面加工(顶面+侧刃铣侧壁)",
+        "fixturing": "底面夹持",
+        "description": "面铣顶面 + 侧刃铣±X端面/±Y侧壁 + 钻Z向孔",
+        "merged_from_directions": [
+          "+Y",
+          "+Z",
+          "-X",
+          "+X",
+          "-Y"
+        ],
+        "total_features": 13,
+        "total_faces": 17,
+        "feature_types": {
+          "CORNER_NOTCH_STRAIGHT": 2,
+          "STEP1HOLE": 2,
+          "SURFACE_PLANAR_RECTANGULAR": 9
+        },
+        "operations": [
+          "Drill",
+          "Face Mill",
+          "Planar Mill",
+          "Profile Mill",
+          "Spot Drill"
+        ],
+        "features": [
+          {
+            "index": 2,
+            "name": "Corner Notch Straight 3",
+            "type": "CORNER_NOTCH_STRAIGHT",
+            "face_count": 2,
+            "direction": "+Y"
+          },
+          {
+            "index": 3,
+            "name": "Corner Notch Straight 4",
+            "type": "CORNER_NOTCH_STRAIGHT",
+            "face_count": 2,
+            "direction": "+X"
+          },
+          {
+            "index": 9,
+            "name": "Through Hole 10",
+            "type": "STEP1HOLE",
+            "face_count": 2,
+            "direction": "+Z"
+          },
+          {
+            "index": 10,
+            "name": "Through Hole 11",
+            "type": "STEP1HOLE",
+            "face_count": 2,
+            "direction": "+Z"
+          },
+          {
+            "index": 12,
+            "name": "Surface Planar Rectangular 13",
+            "type": "SURFACE_PLANAR_RECTANGULAR",
+            "face_count": 1,
+            "direction": "+X"
+          },
+          {
+            "index": 13,
+            "name": "Surface Planar Rectangular 14",
+            "type": "SURFACE_PLANAR_RECTANGULAR",
+            "face_count": 1,
+            "direction": "-Y"
+          },
+          {
+            "index": 14,
+            "name": "Surface Planar Rectangular 15",
+            "type": "SURFACE_PLANAR_RECTANGULAR",
+            "face_count": 1,
+            "direction": "-X"
+          },
+          {
+            "index": 15,
+            "name": "Surface Planar Rectangular 16",
+            "type": "SURFACE_PLANAR_RECTANGULAR",
+            "face_count": 1,
+            "direction": "-Y"
+          },
+          {
+            "index": 16,
+            "name": "Surface Planar Rectangular 17",
+            "type": "SURFACE_PLANAR_RECTANGULAR",
+            "face_count": 1,
+            "direction": "-Y"
+          },
+          {
+            "index": 17,
+            "name": "Surface Planar Rectangular 18",
+            "type": "SURFACE_PLANAR_RECTANGULAR",
+            "face_count": 1,
+            "direction": "+Y"
+          },
+          {
+            "index": 18,
+            "name": "Surface Planar Rectangular 19",
+            "type": "SURFACE_PLANAR_RECTANGULAR",
+            "face_count": 1,
+            "direction": "+Z"
+          },
+          {
+            "index": 19,
+            "name": "Surface Planar Rectangular 20",
+            "type": "SURFACE_PLANAR_RECTANGULAR",
+            "face_count": 1,
+            "direction": "-X"
+          },
+          {
+            "index": 21,
+            "name": "Surface Planar Rectangular 22",
+            "type": "SURFACE_PLANAR_RECTANGULAR",
+            "face_count": 1,
+            "direction": "+X"
+          }
+        ]
+      },
+      {
+        "setup_number": 2,
+        "direction": "-Z",
+        "name": "反面加工(翻面)",
+        "fixturing": "正面夹持(翻面)",
+        "description": "面铣底面 + 铣盲孔 + 铣缺口",
+        "merged_from_directions": [
+          "-Z"
+        ],
+        "total_features": 4,
+        "total_faces": 11,
+        "feature_types": {
+          "STEP1POCKET": 2,
+          "CORNER_NOTCH_STRAIGHT": 1,
+          "SURFACE_PLANAR_RECTANGULAR": 1
+        },
+        "operations": [
+          "Cavity Mill",
+          "Face Mill",
+          "Planar Mill",
+          "Profile Mill"
+        ],
+        "features": [
+          {
+            "index": 0,
+            "name": "Blind Hole 1",
+            "type": "STEP1POCKET",
+            "face_count": 4,
+            "direction": "-Z"
+          },
+          {
+            "index": 1,
+            "name": "Blind Hole 2",
+            "type": "STEP1POCKET",
+            "face_count": 4,
+            "direction": "-Z"
+          },
+          {
+            "index": 4,
+            "name": "Corner Notch Straight 5",
+            "type": "CORNER_NOTCH_STRAIGHT",
+            "face_count": 2,
+            "direction": "-Z"
+          },
+          {
+            "index": 20,
+            "name": "Surface Planar Rectangular 21",
+            "type": "SURFACE_PLANAR_RECTANGULAR",
+            "face_count": 1,
+            "direction": "-Z"
+          }
+        ]
+      },
+      {
+        "setup_number": 3,
+        "direction": "-Y",
+        "name": "侧面孔加工(立装)",
+        "fixturing": "侧面立装",
+        "description": "面铣前面 + 钻Y向孔 + 镗主孔",
+        "merged_from_directions": [
+          "-Y"
+        ],
+        "total_features": 5,
+        "total_faces": 10,
+        "feature_types": {
+          "STEP1HOLE": 5
+        },
+        "operations": [
+          "Drill",
+          "Spot Drill"
+        ],
+        "features": [
+          {
+            "index": 5,
+            "name": "Through Hole 6",
+            "type": "STEP1HOLE",
+            "face_count": 2,
+            "direction": "-Y"
+          },
+          {
+            "index": 6,
+            "name": "Through Hole 7",
+            "type": "STEP1HOLE",
+            "face_count": 2,
+            "direction": "-Y"
+          },
+          {
+            "index": 7,
+            "name": "Through Hole 8",
+            "type": "STEP1HOLE",
+            "face_count": 2,
+            "direction": "-Y"
+          },
+          {
+            "index": 8,
+            "name": "Through Hole 9",
+            "type": "STEP1HOLE",
+            "face_count": 2,
+            "direction": "-Y"
+          },
+          {
+            "index": 11,
+            "name": "Through Hole 12",
+            "type": "STEP1HOLE",
+            "face_count": 2,
+            "direction": "-Y"
+          }
+        ]
+      }
+    ]
+  },
+  "feature_setup_mapping": {
+    "+Z": {
+      "direction": "+Z",
+      "setup_number": 1,
+      "setup_name": "正面加工(顶面+侧刃铣侧壁)",
+      "total_features": 13,
+      "merged_from": [
+        "+Y",
+        "+Z",
+        "-X",
+        "+X",
+        "-Y"
+      ],
+      "features": [
+        {
+          "index": 2,
+          "name": "Corner Notch Straight 3",
+          "type": "CORNER_NOTCH_STRAIGHT",
+          "face_count": 2,
+          "direction": "+Y"
+        },
+        {
+          "index": 3,
+          "name": "Corner Notch Straight 4",
+          "type": "CORNER_NOTCH_STRAIGHT",
+          "face_count": 2,
+          "direction": "+X"
+        },
+        {
+          "index": 9,
+          "name": "Through Hole 10",
+          "type": "STEP1HOLE",
+          "face_count": 2,
+          "direction": "+Z"
+        },
+        {
+          "index": 10,
+          "name": "Through Hole 11",
+          "type": "STEP1HOLE",
+          "face_count": 2,
+          "direction": "+Z"
+        },
+        {
+          "index": 12,
+          "name": "Surface Planar Rectangular 13",
+          "type": "SURFACE_PLANAR_RECTANGULAR",
+          "face_count": 1,
+          "direction": "+X"
+        },
+        {
+          "index": 13,
+          "name": "Surface Planar Rectangular 14",
+          "type": "SURFACE_PLANAR_RECTANGULAR",
+          "face_count": 1,
+          "direction": "-Y"
+        },
+        {
+          "index": 14,
+          "name": "Surface Planar Rectangular 15",
+          "type": "SURFACE_PLANAR_RECTANGULAR",
+          "face_count": 1,
+          "direction": "-X"
+        },
+        {
+          "index": 15,
+          "name": "Surface Planar Rectangular 16",
+          "type": "SURFACE_PLANAR_RECTANGULAR",
+          "face_count": 1,
+          "direction": "-Y"
+        },
+        {
+          "index": 16,
+          "name": "Surface Planar Rectangular 17",
+          "type": "SURFACE_PLANAR_RECTANGULAR",
+          "face_count": 1,
+          "direction": "-Y"
+        },
+        {
+          "index": 17,
+          "name": "Surface Planar Rectangular 18",
+          "type": "SURFACE_PLANAR_RECTANGULAR",
+          "face_count": 1,
+          "direction": "+Y"
+        },
+        {
+          "index": 18,
+          "name": "Surface Planar Rectangular 19",
+          "type": "SURFACE_PLANAR_RECTANGULAR",
+          "face_count": 1,
+          "direction": "+Z"
+        },
+        {
+          "index": 19,
+          "name": "Surface Planar Rectangular 20",
+          "type": "SURFACE_PLANAR_RECTANGULAR",
+          "face_count": 1,
+          "direction": "-X"
+        },
+        {
+          "index": 21,
+          "name": "Surface Planar Rectangular 22",
+          "type": "SURFACE_PLANAR_RECTANGULAR",
+          "face_count": 1,
+          "direction": "+X"
+        }
+      ]
+    },
+    "-Z": {
+      "direction": "-Z",
+      "setup_number": 2,
+      "setup_name": "反面加工(翻面)",
+      "total_features": 4,
+      "merged_from": [
+        "-Z"
+      ],
+      "features": [
+        {
+          "index": 0,
+          "name": "Blind Hole 1",
+          "type": "STEP1POCKET",
+          "face_count": 4,
+          "direction": "-Z"
+        },
+        {
+          "index": 1,
+          "name": "Blind Hole 2",
+          "type": "STEP1POCKET",
+          "face_count": 4,
+          "direction": "-Z"
+        },
+        {
+          "index": 4,
+          "name": "Corner Notch Straight 5",
+          "type": "CORNER_NOTCH_STRAIGHT",
+          "face_count": 2,
+          "direction": "-Z"
+        },
+        {
+          "index": 20,
+          "name": "Surface Planar Rectangular 21",
+          "type": "SURFACE_PLANAR_RECTANGULAR",
+          "face_count": 1,
+          "direction": "-Z"
+        }
+      ]
+    },
+    "-Y": {
+      "direction": "-Y",
+      "setup_number": 3,
+      "setup_name": "侧面孔加工(立装)",
+      "total_features": 5,
+      "merged_from": [
+        "-Y"
+      ],
+      "features": [
+        {
+          "index": 5,
+          "name": "Through Hole 6",
+          "type": "STEP1HOLE",
+          "face_count": 2,
+          "direction": "-Y"
+        },
+        {
+          "index": 6,
+          "name": "Through Hole 7",
+          "type": "STEP1HOLE",
+          "face_count": 2,
+          "direction": "-Y"
+        },
+        {
+          "index": 7,
+          "name": "Through Hole 8",
+          "type": "STEP1HOLE",
+          "face_count": 2,
+          "direction": "-Y"
+        },
+        {
+          "index": 8,
+          "name": "Through Hole 9",
+          "type": "STEP1HOLE",
+          "face_count": 2,
+          "direction": "-Y"
+        },
+        {
+          "index": 11,
+          "name": "Through Hole 12",
+          "type": "STEP1HOLE",
+          "face_count": 2,
+          "direction": "-Y"
+        }
+      ]
+    }
+  },
+  "summary": {
+    "minimum_setups": 3,
+    "total_features": 22,
+    "total_features_per_setup": {
+      "+Z": {
+        "CORNER_NOTCH_STRAIGHT": 2,
+        "STEP1HOLE": 2,
+        "SURFACE_PLANAR_RECTANGULAR": 9
+      },
+      "-Z": {
+        "STEP1POCKET": 2,
+        "CORNER_NOTCH_STRAIGHT": 1,
+        "SURFACE_PLANAR_RECTANGULAR": 1
+      },
+      "-Y": {
+        "STEP1HOLE": 5
+      }
+    },
+    "machining_sequence": [
+      "Setup 1 (+Z 正面加工(顶面+侧刃铣侧壁)): merged +Y,+Z,-X,+X,-Y, 13 features, 17 faces. Ops: Drill, Face Mill, Planar Mill, Profile Mill, Spot Drill",
+      "Setup 2 (-Z 反面加工(翻面)): merged -Z, 4 features, 11 faces. Ops: Cavity Mill, Face Mill, Planar Mill, Profile Mill",
+      "Setup 3 (-Y 侧面孔加工(立装)): merged -Y, 5 features, 10 faces. Ops: Drill, Spot Drill"
+    ]
+  }
+}

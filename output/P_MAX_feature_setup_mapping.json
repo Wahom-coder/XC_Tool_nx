@@ -1,0 +1,2268 @@
+{
+  "part": {
+    "name": "pmax_part_step",
+    "file": "D:\\cwh\\XC_Tool_nx\\output\\pmax_part.step",
+    "bodies": 1,
+    "total_faces": 94,
+    "cleanup": {
+      "curves_deleted": 0,
+      "faces_before": 153,
+      "faces_after": 94
+    }
+  },
+  "analysis_timestamp": "2026-12-01T20:55:59.357773",
+  "analysis_method": "FindFeaturesForMachiningSuggestion (headless, no GUI needed)",
+  "timing": {
+    "total_seconds": 9.9
+  },
+  "setup_analysis": {
+    "minimum_setups": 3,
+    "setups": [
+      {
+        "setup_number": 1,
+        "direction": "+Z",
+        "name": "正面加工(顶面+侧刃铣侧壁)",
+        "fixturing": "底面夹持",
+        "description": "面铣顶面 + 侧刃铣±X端面/±Y侧壁 + 钻Z向孔",
+        "merged_from_directions": [
+          "-X",
+          "+Y",
+          "+Z",
+          "-Y",
+          "+X"
+        ],
+        "total_features": 30,
+        "total_faces": 78,
+        "feature_types": {
+          "HOLE_ROUND_INTERRUPTED_STRAIGHT": 2,
+          "STEP1POCKET": 13,
+          "SLOT_RECTANGULAR": 2,
+          "POCKET_ROUND_TAPERED": 3,
+          "SURFACE_PLANAR_RECTANGULAR": 9,
+          "SURFACE_PLANAR": 1
+        },
+        "operations": [
+          "Cavity Mill",
+          "Drill",
+          "Face Mill",
+          "Planar Mill",
+          "Spot Drill"
+        ],
+        "features": [
+          {
+            "index": 2,
+            "name": "Circular Pocket Interrupted Through 3",
+            "type": "HOLE_ROUND_INTERRUPTED_STRAIGHT",
+            "face_count": 9,
+            "direction": "+X",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39106
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39250
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39602
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39241
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39110
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39264
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39136
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39243
+              },
+              {
+                "type": "Conical",
+                "direction": "+X",
+                "tag": 39584
+              }
+            ]
+          },
+          {
+            "index": 3,
+            "name": "Blind Hole 4",
+            "type": "STEP1POCKET",
+            "face_count": 8,
+            "direction": "+X",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39106
+              },
+              {
+                "type": "Planar",
+                "direction": "-X",
+                "tag": 39611
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39250
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39602
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39241
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39110
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39264
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39136
+              }
+            ]
+          },
+          {
+            "index": 4,
+            "name": "Circular Pocket Interrupted Through 5",
+            "type": "HOLE_ROUND_INTERRUPTED_STRAIGHT",
+            "face_count": 8,
+            "direction": "+X",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39597
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39279
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39154
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39599
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39238
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39113
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39281
+              },
+              {
+                "type": "Conical",
+                "direction": "+X",
+                "tag": 39267
+              }
+            ]
+          },
+          {
+            "index": 5,
+            "name": "Blind Hole 6",
+            "type": "STEP1POCKET",
+            "face_count": 7,
+            "direction": "+X",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39597
+              },
+              {
+                "type": "Planar",
+                "direction": "-X",
+                "tag": 39125
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39279
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39154
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39599
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39238
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+X",
+                "tag": 39113
+              }
+            ]
+          },
+          {
+            "index": 6,
+            "name": "Slot Rectangular 7",
+            "type": "SLOT_RECTANGULAR",
+            "face_count": 5,
+            "direction": "+Z",
+            "faces": [
+              {
+                "type": "Planar",
+                "direction": "+Z",
+                "tag": 39245
+              },
+              {
+                "type": "Planar",
+                "direction": "+X",
+                "tag": 39585
+              },
+              {
+                "type": "Planar",
+                "direction": "-X",
+                "tag": 39115
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "-Y",
+                "tag": 39601
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+Y",
+                "tag": 39275
+              }
+            ]
+          },
+          {
+            "index": 7,
+            "name": "Blind Hole 8",
+            "type": "STEP1POCKET",
+            "face_count": 2,
+            "direction": "-X",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "-X",
+                "tag": 39107
+              },
+              {
+                "type": "Conical",
+                "direction": "-X",
+                "tag": 39590
+              }
+            ]
+          },
+          {
+            "index": 14,
+            "name": "Blind Hole 15",
+            "type": "STEP1POCKET",
+            "face_count": 2,
+            "direction": "-X",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "-X",
+                "tag": 39610
+              },
+              {
+                "type": "Conical",
+                "direction": "-X",
+                "tag": 39143
+              }
+            ]
+          },
+          {
+            "index": 15,
+            "name": "Blind Hole 16",
+            "type": "STEP1POCKET",
+            "face_count": 2,
+            "direction": "-X",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "-X",
+                "tag": 39119
+              },
+              {
+                "type": "Conical",
+                "direction": "-X",
+                "tag": 39166
+              }
+            ]
+          },
+          {
+            "index": 16,
+            "name": "Circular Pocket Tapered 17",
+            "type": "POCKET_ROUND_TAPERED",
+            "face_count": 1,
+            "direction": "-X",
+            "faces": [
+              {
+                "type": "Conical",
+                "direction": "-X",
+                "tag": 39256
+              }
+            ]
+          },
+          {
+            "index": 18,
+            "name": "Surface Planar Rectangular 19",
+            "type": "SURFACE_PLANAR_RECTANGULAR",
+            "face_count": 1,
+            "direction": "+Y",
+            "faces": [
+              {
+                "type": "Planar",
+                "direction": "+Y",
+                "tag": 39592
+              }
+            ]
+          },
+          {
+            "index": 20,
+            "name": "Blind Hole 21",
+            "type": "STEP1POCKET",
+            "face_count": 2,
+            "direction": "-X",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "-X",
+                "tag": 39140
+              },
+              {
+                "type": "Conical",
+                "direction": "-X",
+                "tag": 39246
+              }
+            ]
+          },
+          {
+            "index": 23,
+            "name": "Surface Planar Rectangular 24",
+            "type": "SURFACE_PLANAR_RECTANGULAR",
+            "face_count": 1,
+            "direction": "-X",
+            "faces": [
+              {
+                "type": "Planar",
+                "direction": "-X",
+                "tag": 39612
+              }
+            ]
+          },
+          {
+            "index": 24,
+            "name": "Blind Hole 25",
+            "type": "STEP1POCKET",
+            "face_count": 2,
+            "direction": "+Z",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "+Z",
+                "tag": 39156
+              },
+              {
+                "type": "Conical",
+                "direction": "+Z",
+                "tag": 39141
+              }
+            ]
+          },
+          {
+            "index": 25,
+            "name": "Circular Pocket Tapered 26",
+            "type": "POCKET_ROUND_TAPERED",
+            "face_count": 1,
+            "direction": "-X",
+            "faces": [
+              {
+                "type": "Conical",
+                "direction": "-X",
+                "tag": 39146
+              }
+            ]
+          },
+          {
+            "index": 26,
+            "name": "Blind Hole 27",
+            "type": "STEP1POCKET",
+            "face_count": 2,
+            "direction": "-X",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "-X",
+                "tag": 39163
+              },
+              {
+                "type": "Conical",
+                "direction": "-X",
+                "tag": 39269
+              }
+            ]
+          },
+          {
+            "index": 28,
+            "name": "Surface Planar Rectangular 29",
+            "type": "SURFACE_PLANAR_RECTANGULAR",
+            "face_count": 1,
+            "direction": "+X",
+            "faces": [
+              {
+                "type": "Planar",
+                "direction": "+X",
+                "tag": 39251
+              }
+            ]
+          },
+          {
+            "index": 29,
+            "name": "Surface Planar 30",
+            "type": "SURFACE_PLANAR",
+            "face_count": 1,
+            "direction": "+Z",
+            "faces": [
+              {
+                "type": "Planar",
+                "direction": "+Z",
+                "tag": 39135
+              }
+            ]
+          },
+          {
+            "index": 30,
+            "name": "Surface Planar Rectangular 31",
+            "type": "SURFACE_PLANAR_RECTANGULAR",
+            "face_count": 1,
+            "direction": "+Z",
+            "faces": [
+              {
+                "type": "Planar",
+                "direction": "+Z",
+                "tag": 39589
+              }
+            ]
+          },
+          {
+            "index": 32,
+            "name": "Surface Planar Rectangular 33",
+            "type": "SURFACE_PLANAR_RECTANGULAR",
+            "face_count": 1,
+            "direction": "+Z",
+            "faces": [
+              {
+                "type": "Planar",
+                "direction": "+Z",
+                "tag": 39614
+              }
+            ]
+          },
+          {
+            "index": 35,
+            "name": "Blind Hole 36",
+            "type": "STEP1POCKET",
+            "face_count": 2,
+            "direction": "-X",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "-X",
+                "tag": 39277
+              },
+              {
+                "type": "Conical",
+                "direction": "-X",
+                "tag": 39146
+              }
+            ]
+          },
+          {
+            "index": 37,
+            "name": "Blind Hole 38",
+            "type": "STEP1POCKET",
+            "face_count": 2,
+            "direction": "-X",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "-X",
+                "tag": 39586
+              },
+              {
+                "type": "Conical",
+                "direction": "-X",
+                "tag": 39116
+              }
+            ]
+          },
+          {
+            "index": 38,
+            "name": "Circular Pocket Tapered 39",
+            "type": "POCKET_ROUND_TAPERED",
+            "face_count": 1,
+            "direction": "+Z",
+            "faces": [
+              {
+                "type": "Conical",
+                "direction": "+Z",
+                "tag": 39108
+              }
+            ]
+          },
+          {
+            "index": 40,
+            "name": "Slot Rectangular 41",
+            "type": "SLOT_RECTANGULAR",
+            "face_count": 5,
+            "direction": "+Z",
+            "faces": [
+              {
+                "type": "Planar",
+                "direction": "+Z",
+                "tag": 39135
+              },
+              {
+                "type": "Planar",
+                "direction": "+X",
+                "tag": 39257
+              },
+              {
+                "type": "Planar",
+                "direction": "-X",
+                "tag": 39137
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+Y",
+                "tag": 39240
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "-Y",
+                "tag": 39580
+              }
+            ]
+          },
+          {
+            "index": 42,
+            "name": "Blind Hole 43",
+            "type": "STEP1POCKET",
+            "face_count": 2,
+            "direction": "+Z",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "+Z",
+                "tag": 39577
+              },
+              {
+                "type": "Conical",
+                "direction": "+Z",
+                "tag": 39108
+              }
+            ]
+          },
+          {
+            "index": 43,
+            "name": "Surface Planar Rectangular 44",
+            "type": "SURFACE_PLANAR_RECTANGULAR",
+            "face_count": 1,
+            "direction": "+Z",
+            "faces": [
+              {
+                "type": "Planar",
+                "direction": "+Z",
+                "tag": 39272
+              }
+            ]
+          },
+          {
+            "index": 44,
+            "name": "Surface Planar Rectangular 45",
+            "type": "SURFACE_PLANAR_RECTANGULAR",
+            "face_count": 1,
+            "direction": "-Y",
+            "faces": [
+              {
+                "type": "Planar",
+                "direction": "-Y",
+                "tag": 39160
+              }
+            ]
+          },
+          {
+            "index": 45,
+            "name": "Surface Planar Rectangular 46",
+            "type": "SURFACE_PLANAR_RECTANGULAR",
+            "face_count": 1,
+            "direction": "+Z",
+            "faces": [
+              {
+                "type": "Planar",
+                "direction": "+Z",
+                "tag": 39150
+              }
+            ]
+          },
+          {
+            "index": 46,
+            "name": "Blind Hole 47",
+            "type": "STEP1POCKET",
+            "face_count": 3,
+            "direction": "+Z",
+            "faces": [
+              {
+                "type": "Conical",
+                "direction": "+Z",
+                "tag": 39118
+              },
+              {
+                "type": "Conical",
+                "direction": "+Z",
+                "tag": 39165
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+Z",
+                "tag": 39271
+              }
+            ]
+          },
+          {
+            "index": 48,
+            "name": "Blind Hole 49",
+            "type": "STEP1POCKET",
+            "face_count": 2,
+            "direction": "-X",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "-X",
+                "tag": 39152
+              },
+              {
+                "type": "Conical",
+                "direction": "-X",
+                "tag": 39256
+              }
+            ]
+          },
+          {
+            "index": 49,
+            "name": "Surface Planar Rectangular 50",
+            "type": "SURFACE_PLANAR_RECTANGULAR",
+            "face_count": 1,
+            "direction": "+Z",
+            "faces": [
+              {
+                "type": "Planar",
+                "direction": "+Z",
+                "tag": 39232
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "setup_number": 2,
+        "direction": "-Z",
+        "name": "反面加工(翻面)",
+        "fixturing": "正面夹持(翻面)",
+        "description": "面铣底面 + 铣盲孔 + 铣缺口",
+        "merged_from_directions": [
+          "-Z"
+        ],
+        "total_features": 10,
+        "total_faces": 15,
+        "feature_types": {
+          "STEP1POCKET": 5,
+          "POCKET_ROUND_TAPERED": 3,
+          "SURFACE_PLANAR_RECTANGULAR": 2
+        },
+        "operations": [
+          "Cavity Mill",
+          "Drill",
+          "Face Mill",
+          "Planar Mill",
+          "Spot Drill"
+        ],
+        "features": [
+          {
+            "index": 8,
+            "name": "Blind Hole 9",
+            "type": "STEP1POCKET",
+            "face_count": 2,
+            "direction": "-Z",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "-Z",
+                "tag": 39583
+              },
+              {
+                "type": "Conical",
+                "direction": "-Z",
+                "tag": 39121
+              }
+            ]
+          },
+          {
+            "index": 9,
+            "name": "Circular Pocket Tapered 10",
+            "type": "POCKET_ROUND_TAPERED",
+            "face_count": 1,
+            "direction": "-Z",
+            "faces": [
+              {
+                "type": "Conical",
+                "direction": "-Z",
+                "tag": 39149
+              }
+            ]
+          },
+          {
+            "index": 12,
+            "name": "Blind Hole 13",
+            "type": "STEP1POCKET",
+            "face_count": 2,
+            "direction": "-Z",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "-Z",
+                "tag": 39131
+              },
+              {
+                "type": "Conical",
+                "direction": "-Z",
+                "tag": 39274
+              }
+            ]
+          },
+          {
+            "index": 13,
+            "name": "Circular Pocket Tapered 14",
+            "type": "POCKET_ROUND_TAPERED",
+            "face_count": 1,
+            "direction": "-Z",
+            "faces": [
+              {
+                "type": "Conical",
+                "direction": "-Z",
+                "tag": 39594
+              }
+            ]
+          },
+          {
+            "index": 31,
+            "name": "Surface Planar Rectangular 32",
+            "type": "SURFACE_PLANAR_RECTANGULAR",
+            "face_count": 1,
+            "direction": "-Z",
+            "faces": [
+              {
+                "type": "Planar",
+                "direction": "-Z",
+                "tag": 39147
+              }
+            ]
+          },
+          {
+            "index": 33,
+            "name": "Circular Pocket Tapered 34",
+            "type": "POCKET_ROUND_TAPERED",
+            "face_count": 1,
+            "direction": "-Z",
+            "faces": [
+              {
+                "type": "Conical",
+                "direction": "-Z",
+                "tag": 39234
+              }
+            ]
+          },
+          {
+            "index": 39,
+            "name": "Blind Hole 40",
+            "type": "STEP1POCKET",
+            "face_count": 2,
+            "direction": "-Z",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "-Z",
+                "tag": 39253
+              },
+              {
+                "type": "Conical",
+                "direction": "-Z",
+                "tag": 39594
+              }
+            ]
+          },
+          {
+            "index": 50,
+            "name": "Surface Planar Rectangular 51",
+            "type": "SURFACE_PLANAR_RECTANGULAR",
+            "face_count": 1,
+            "direction": "-Z",
+            "faces": [
+              {
+                "type": "Planar",
+                "direction": "-Z",
+                "tag": 39607
+              }
+            ]
+          },
+          {
+            "index": 51,
+            "name": "Blind Hole 52",
+            "type": "STEP1POCKET",
+            "face_count": 2,
+            "direction": "-Z",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "-Z",
+                "tag": 39613
+              },
+              {
+                "type": "Conical",
+                "direction": "-Z",
+                "tag": 39149
+              }
+            ]
+          },
+          {
+            "index": 52,
+            "name": "Blind Hole 53",
+            "type": "STEP1POCKET",
+            "face_count": 2,
+            "direction": "-Z",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "-Z",
+                "tag": 39122
+              },
+              {
+                "type": "Conical",
+                "direction": "-Z",
+                "tag": 39234
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "setup_number": 3,
+        "direction": "-Y",
+        "name": "前面孔加工(立装)",
+        "fixturing": "侧面立装",
+        "description": "面铣前面 + 钻Y向孔 + 镗主孔",
+        "merged_from_directions": [
+          "+Y",
+          "-Y"
+        ],
+        "total_features": 13,
+        "total_faces": 21,
+        "feature_types": {
+          "STEP1HOLE": 11,
+          "SLOT_RECTANGULAR": 2
+        },
+        "operations": [
+          "Drill",
+          "Planar Mill",
+          "Spot Drill"
+        ],
+        "features": [
+          {
+            "index": 0,
+            "name": "Through Hole 1",
+            "type": "STEP1HOLE",
+            "face_count": 1,
+            "direction": "+Y",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "+Y",
+                "tag": 39129
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "name": "Through Hole 2",
+            "type": "STEP1HOLE",
+            "face_count": 1,
+            "direction": "+Y",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "+Y",
+                "tag": 39581
+              }
+            ]
+          },
+          {
+            "index": 10,
+            "name": "Through Hole 11",
+            "type": "STEP1HOLE",
+            "face_count": 1,
+            "direction": "+Y",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "+Y",
+                "tag": 39278
+              }
+            ]
+          },
+          {
+            "index": 11,
+            "name": "Slot Rectangular 12",
+            "type": "SLOT_RECTANGULAR",
+            "face_count": 5,
+            "direction": "+Y",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "+Y",
+                "tag": 39263
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "-Y",
+                "tag": 39604
+              },
+              {
+                "type": "Planar",
+                "direction": "+Z",
+                "tag": 39265
+              },
+              {
+                "type": "Planar",
+                "direction": "+X",
+                "tag": 39248
+              },
+              {
+                "type": "Planar",
+                "direction": "-X",
+                "tag": 39588
+              }
+            ]
+          },
+          {
+            "index": 17,
+            "name": "Through Hole 18",
+            "type": "STEP1HOLE",
+            "face_count": 1,
+            "direction": "+Y",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "+Y",
+                "tag": 39280
+              }
+            ]
+          },
+          {
+            "index": 19,
+            "name": "Through Hole 20",
+            "type": "STEP1HOLE",
+            "face_count": 1,
+            "direction": "+Y",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "+Y",
+                "tag": 39133
+              }
+            ]
+          },
+          {
+            "index": 21,
+            "name": "Through Hole 22",
+            "type": "STEP1HOLE",
+            "face_count": 1,
+            "direction": "+Y",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "+Y",
+                "tag": 39237
+              }
+            ]
+          },
+          {
+            "index": 22,
+            "name": "Through Hole 23",
+            "type": "STEP1HOLE",
+            "face_count": 1,
+            "direction": "+Y",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "+Y",
+                "tag": 39105
+              }
+            ]
+          },
+          {
+            "index": 27,
+            "name": "Through Hole 28",
+            "type": "STEP1HOLE",
+            "face_count": 1,
+            "direction": "+Y",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "+Y",
+                "tag": 39605
+              }
+            ]
+          },
+          {
+            "index": 34,
+            "name": "Through Hole 35",
+            "type": "STEP1HOLE",
+            "face_count": 1,
+            "direction": "+Y",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "+Y",
+                "tag": 39158
+              }
+            ]
+          },
+          {
+            "index": 36,
+            "name": "Slot Rectangular 37",
+            "type": "SLOT_RECTANGULAR",
+            "face_count": 5,
+            "direction": "-Y",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "-Y",
+                "tag": 39157
+              },
+              {
+                "type": "Planar",
+                "direction": "+Z",
+                "tag": 39162
+              },
+              {
+                "type": "Planar",
+                "direction": "+X",
+                "tag": 39130
+              },
+              {
+                "type": "Planar",
+                "direction": "-X",
+                "tag": 39609
+              },
+              {
+                "type": "Cylindrical",
+                "direction": "+Y",
+                "tag": 39109
+              }
+            ]
+          },
+          {
+            "index": 41,
+            "name": "Through Hole 42",
+            "type": "STEP1HOLE",
+            "face_count": 1,
+            "direction": "+Y",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "+Y",
+                "tag": 39259
+              }
+            ]
+          },
+          {
+            "index": 47,
+            "name": "Through Hole 48",
+            "type": "STEP1HOLE",
+            "face_count": 1,
+            "direction": "+Y",
+            "faces": [
+              {
+                "type": "Cylindrical",
+                "direction": "+Y",
+                "tag": 39145
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "feature_setup_mapping": {
+    "+Z": {
+      "direction": "+Z",
+      "setup_number": 1,
+      "setup_name": "正面加工(顶面+侧刃铣侧壁)",
+      "total_features": 30,
+      "merged_from": [
+        "-X",
+        "+Y",
+        "+Z",
+        "-Y",
+        "+X"
+      ],
+      "features": [
+        {
+          "index": 2,
+          "name": "Circular Pocket Interrupted Through 3",
+          "type": "HOLE_ROUND_INTERRUPTED_STRAIGHT",
+          "face_count": 9,
+          "direction": "+X",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39106
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39250
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39602
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39241
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39110
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39264
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39136
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39243
+            },
+            {
+              "type": "Conical",
+              "direction": "+X",
+              "tag": 39584
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "name": "Blind Hole 4",
+          "type": "STEP1POCKET",
+          "face_count": 8,
+          "direction": "+X",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39106
+            },
+            {
+              "type": "Planar",
+              "direction": "-X",
+              "tag": 39611
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39250
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39602
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39241
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39110
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39264
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39136
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "name": "Circular Pocket Interrupted Through 5",
+          "type": "HOLE_ROUND_INTERRUPTED_STRAIGHT",
+          "face_count": 8,
+          "direction": "+X",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39597
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39279
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39154
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39599
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39238
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39113
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39281
+            },
+            {
+              "type": "Conical",
+              "direction": "+X",
+              "tag": 39267
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "name": "Blind Hole 6",
+          "type": "STEP1POCKET",
+          "face_count": 7,
+          "direction": "+X",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39597
+            },
+            {
+              "type": "Planar",
+              "direction": "-X",
+              "tag": 39125
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39279
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39154
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39599
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39238
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+X",
+              "tag": 39113
+            }
+          ]
+        },
+        {
+          "index": 6,
+          "name": "Slot Rectangular 7",
+          "type": "SLOT_RECTANGULAR",
+          "face_count": 5,
+          "direction": "+Z",
+          "faces": [
+            {
+              "type": "Planar",
+              "direction": "+Z",
+              "tag": 39245
+            },
+            {
+              "type": "Planar",
+              "direction": "+X",
+              "tag": 39585
+            },
+            {
+              "type": "Planar",
+              "direction": "-X",
+              "tag": 39115
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "-Y",
+              "tag": 39601
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+Y",
+              "tag": 39275
+            }
+          ]
+        },
+        {
+          "index": 7,
+          "name": "Blind Hole 8",
+          "type": "STEP1POCKET",
+          "face_count": 2,
+          "direction": "-X",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "-X",
+              "tag": 39107
+            },
+            {
+              "type": "Conical",
+              "direction": "-X",
+              "tag": 39590
+            }
+          ]
+        },
+        {
+          "index": 14,
+          "name": "Blind Hole 15",
+          "type": "STEP1POCKET",
+          "face_count": 2,
+          "direction": "-X",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "-X",
+              "tag": 39610
+            },
+            {
+              "type": "Conical",
+              "direction": "-X",
+              "tag": 39143
+            }
+          ]
+        },
+        {
+          "index": 15,
+          "name": "Blind Hole 16",
+          "type": "STEP1POCKET",
+          "face_count": 2,
+          "direction": "-X",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "-X",
+              "tag": 39119
+            },
+            {
+              "type": "Conical",
+              "direction": "-X",
+              "tag": 39166
+            }
+          ]
+        },
+        {
+          "index": 16,
+          "name": "Circular Pocket Tapered 17",
+          "type": "POCKET_ROUND_TAPERED",
+          "face_count": 1,
+          "direction": "-X",
+          "faces": [
+            {
+              "type": "Conical",
+              "direction": "-X",
+              "tag": 39256
+            }
+          ]
+        },
+        {
+          "index": 18,
+          "name": "Surface Planar Rectangular 19",
+          "type": "SURFACE_PLANAR_RECTANGULAR",
+          "face_count": 1,
+          "direction": "+Y",
+          "faces": [
+            {
+              "type": "Planar",
+              "direction": "+Y",
+              "tag": 39592
+            }
+          ]
+        },
+        {
+          "index": 20,
+          "name": "Blind Hole 21",
+          "type": "STEP1POCKET",
+          "face_count": 2,
+          "direction": "-X",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "-X",
+              "tag": 39140
+            },
+            {
+              "type": "Conical",
+              "direction": "-X",
+              "tag": 39246
+            }
+          ]
+        },
+        {
+          "index": 23,
+          "name": "Surface Planar Rectangular 24",
+          "type": "SURFACE_PLANAR_RECTANGULAR",
+          "face_count": 1,
+          "direction": "-X",
+          "faces": [
+            {
+              "type": "Planar",
+              "direction": "-X",
+              "tag": 39612
+            }
+          ]
+        },
+        {
+          "index": 24,
+          "name": "Blind Hole 25",
+          "type": "STEP1POCKET",
+          "face_count": 2,
+          "direction": "+Z",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "+Z",
+              "tag": 39156
+            },
+            {
+              "type": "Conical",
+              "direction": "+Z",
+              "tag": 39141
+            }
+          ]
+        },
+        {
+          "index": 25,
+          "name": "Circular Pocket Tapered 26",
+          "type": "POCKET_ROUND_TAPERED",
+          "face_count": 1,
+          "direction": "-X",
+          "faces": [
+            {
+              "type": "Conical",
+              "direction": "-X",
+              "tag": 39146
+            }
+          ]
+        },
+        {
+          "index": 26,
+          "name": "Blind Hole 27",
+          "type": "STEP1POCKET",
+          "face_count": 2,
+          "direction": "-X",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "-X",
+              "tag": 39163
+            },
+            {
+              "type": "Conical",
+              "direction": "-X",
+              "tag": 39269
+            }
+          ]
+        },
+        {
+          "index": 28,
+          "name": "Surface Planar Rectangular 29",
+          "type": "SURFACE_PLANAR_RECTANGULAR",
+          "face_count": 1,
+          "direction": "+X",
+          "faces": [
+            {
+              "type": "Planar",
+              "direction": "+X",
+              "tag": 39251
+            }
+          ]
+        },
+        {
+          "index": 29,
+          "name": "Surface Planar 30",
+          "type": "SURFACE_PLANAR",
+          "face_count": 1,
+          "direction": "+Z",
+          "faces": [
+            {
+              "type": "Planar",
+              "direction": "+Z",
+              "tag": 39135
+            }
+          ]
+        },
+        {
+          "index": 30,
+          "name": "Surface Planar Rectangular 31",
+          "type": "SURFACE_PLANAR_RECTANGULAR",
+          "face_count": 1,
+          "direction": "+Z",
+          "faces": [
+            {
+              "type": "Planar",
+              "direction": "+Z",
+              "tag": 39589
+            }
+          ]
+        },
+        {
+          "index": 32,
+          "name": "Surface Planar Rectangular 33",
+          "type": "SURFACE_PLANAR_RECTANGULAR",
+          "face_count": 1,
+          "direction": "+Z",
+          "faces": [
+            {
+              "type": "Planar",
+              "direction": "+Z",
+              "tag": 39614
+            }
+          ]
+        },
+        {
+          "index": 35,
+          "name": "Blind Hole 36",
+          "type": "STEP1POCKET",
+          "face_count": 2,
+          "direction": "-X",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "-X",
+              "tag": 39277
+            },
+            {
+              "type": "Conical",
+              "direction": "-X",
+              "tag": 39146
+            }
+          ]
+        },
+        {
+          "index": 37,
+          "name": "Blind Hole 38",
+          "type": "STEP1POCKET",
+          "face_count": 2,
+          "direction": "-X",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "-X",
+              "tag": 39586
+            },
+            {
+              "type": "Conical",
+              "direction": "-X",
+              "tag": 39116
+            }
+          ]
+        },
+        {
+          "index": 38,
+          "name": "Circular Pocket Tapered 39",
+          "type": "POCKET_ROUND_TAPERED",
+          "face_count": 1,
+          "direction": "+Z",
+          "faces": [
+            {
+              "type": "Conical",
+              "direction": "+Z",
+              "tag": 39108
+            }
+          ]
+        },
+        {
+          "index": 40,
+          "name": "Slot Rectangular 41",
+          "type": "SLOT_RECTANGULAR",
+          "face_count": 5,
+          "direction": "+Z",
+          "faces": [
+            {
+              "type": "Planar",
+              "direction": "+Z",
+              "tag": 39135
+            },
+            {
+              "type": "Planar",
+              "direction": "+X",
+              "tag": 39257
+            },
+            {
+              "type": "Planar",
+              "direction": "-X",
+              "tag": 39137
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+Y",
+              "tag": 39240
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "-Y",
+              "tag": 39580
+            }
+          ]
+        },
+        {
+          "index": 42,
+          "name": "Blind Hole 43",
+          "type": "STEP1POCKET",
+          "face_count": 2,
+          "direction": "+Z",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "+Z",
+              "tag": 39577
+            },
+            {
+              "type": "Conical",
+              "direction": "+Z",
+              "tag": 39108
+            }
+          ]
+        },
+        {
+          "index": 43,
+          "name": "Surface Planar Rectangular 44",
+          "type": "SURFACE_PLANAR_RECTANGULAR",
+          "face_count": 1,
+          "direction": "+Z",
+          "faces": [
+            {
+              "type": "Planar",
+              "direction": "+Z",
+              "tag": 39272
+            }
+          ]
+        },
+        {
+          "index": 44,
+          "name": "Surface Planar Rectangular 45",
+          "type": "SURFACE_PLANAR_RECTANGULAR",
+          "face_count": 1,
+          "direction": "-Y",
+          "faces": [
+            {
+              "type": "Planar",
+              "direction": "-Y",
+              "tag": 39160
+            }
+          ]
+        },
+        {
+          "index": 45,
+          "name": "Surface Planar Rectangular 46",
+          "type": "SURFACE_PLANAR_RECTANGULAR",
+          "face_count": 1,
+          "direction": "+Z",
+          "faces": [
+            {
+              "type": "Planar",
+              "direction": "+Z",
+              "tag": 39150
+            }
+          ]
+        },
+        {
+          "index": 46,
+          "name": "Blind Hole 47",
+          "type": "STEP1POCKET",
+          "face_count": 3,
+          "direction": "+Z",
+          "faces": [
+            {
+              "type": "Conical",
+              "direction": "+Z",
+              "tag": 39118
+            },
+            {
+              "type": "Conical",
+              "direction": "+Z",
+              "tag": 39165
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+Z",
+              "tag": 39271
+            }
+          ]
+        },
+        {
+          "index": 48,
+          "name": "Blind Hole 49",
+          "type": "STEP1POCKET",
+          "face_count": 2,
+          "direction": "-X",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "-X",
+              "tag": 39152
+            },
+            {
+              "type": "Conical",
+              "direction": "-X",
+              "tag": 39256
+            }
+          ]
+        },
+        {
+          "index": 49,
+          "name": "Surface Planar Rectangular 50",
+          "type": "SURFACE_PLANAR_RECTANGULAR",
+          "face_count": 1,
+          "direction": "+Z",
+          "faces": [
+            {
+              "type": "Planar",
+              "direction": "+Z",
+              "tag": 39232
+            }
+          ]
+        }
+      ]
+    },
+    "-Z": {
+      "direction": "-Z",
+      "setup_number": 2,
+      "setup_name": "反面加工(翻面)",
+      "total_features": 10,
+      "merged_from": [
+        "-Z"
+      ],
+      "features": [
+        {
+          "index": 8,
+          "name": "Blind Hole 9",
+          "type": "STEP1POCKET",
+          "face_count": 2,
+          "direction": "-Z",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "-Z",
+              "tag": 39583
+            },
+            {
+              "type": "Conical",
+              "direction": "-Z",
+              "tag": 39121
+            }
+          ]
+        },
+        {
+          "index": 9,
+          "name": "Circular Pocket Tapered 10",
+          "type": "POCKET_ROUND_TAPERED",
+          "face_count": 1,
+          "direction": "-Z",
+          "faces": [
+            {
+              "type": "Conical",
+              "direction": "-Z",
+              "tag": 39149
+            }
+          ]
+        },
+        {
+          "index": 12,
+          "name": "Blind Hole 13",
+          "type": "STEP1POCKET",
+          "face_count": 2,
+          "direction": "-Z",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "-Z",
+              "tag": 39131
+            },
+            {
+              "type": "Conical",
+              "direction": "-Z",
+              "tag": 39274
+            }
+          ]
+        },
+        {
+          "index": 13,
+          "name": "Circular Pocket Tapered 14",
+          "type": "POCKET_ROUND_TAPERED",
+          "face_count": 1,
+          "direction": "-Z",
+          "faces": [
+            {
+              "type": "Conical",
+              "direction": "-Z",
+              "tag": 39594
+            }
+          ]
+        },
+        {
+          "index": 31,
+          "name": "Surface Planar Rectangular 32",
+          "type": "SURFACE_PLANAR_RECTANGULAR",
+          "face_count": 1,
+          "direction": "-Z",
+          "faces": [
+            {
+              "type": "Planar",
+              "direction": "-Z",
+              "tag": 39147
+            }
+          ]
+        },
+        {
+          "index": 33,
+          "name": "Circular Pocket Tapered 34",
+          "type": "POCKET_ROUND_TAPERED",
+          "face_count": 1,
+          "direction": "-Z",
+          "faces": [
+            {
+              "type": "Conical",
+              "direction": "-Z",
+              "tag": 39234
+            }
+          ]
+        },
+        {
+          "index": 39,
+          "name": "Blind Hole 40",
+          "type": "STEP1POCKET",
+          "face_count": 2,
+          "direction": "-Z",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "-Z",
+              "tag": 39253
+            },
+            {
+              "type": "Conical",
+              "direction": "-Z",
+              "tag": 39594
+            }
+          ]
+        },
+        {
+          "index": 50,
+          "name": "Surface Planar Rectangular 51",
+          "type": "SURFACE_PLANAR_RECTANGULAR",
+          "face_count": 1,
+          "direction": "-Z",
+          "faces": [
+            {
+              "type": "Planar",
+              "direction": "-Z",
+              "tag": 39607
+            }
+          ]
+        },
+        {
+          "index": 51,
+          "name": "Blind Hole 52",
+          "type": "STEP1POCKET",
+          "face_count": 2,
+          "direction": "-Z",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "-Z",
+              "tag": 39613
+            },
+            {
+              "type": "Conical",
+              "direction": "-Z",
+              "tag": 39149
+            }
+          ]
+        },
+        {
+          "index": 52,
+          "name": "Blind Hole 53",
+          "type": "STEP1POCKET",
+          "face_count": 2,
+          "direction": "-Z",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "-Z",
+              "tag": 39122
+            },
+            {
+              "type": "Conical",
+              "direction": "-Z",
+              "tag": 39234
+            }
+          ]
+        }
+      ]
+    },
+    "-Y": {
+      "direction": "-Y",
+      "setup_number": 3,
+      "setup_name": "前面孔加工(立装)",
+      "total_features": 13,
+      "merged_from": [
+        "+Y",
+        "-Y"
+      ],
+      "features": [
+        {
+          "index": 0,
+          "name": "Through Hole 1",
+          "type": "STEP1HOLE",
+          "face_count": 1,
+          "direction": "+Y",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "+Y",
+              "tag": 39129
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "Through Hole 2",
+          "type": "STEP1HOLE",
+          "face_count": 1,
+          "direction": "+Y",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "+Y",
+              "tag": 39581
+            }
+          ]
+        },
+        {
+          "index": 10,
+          "name": "Through Hole 11",
+          "type": "STEP1HOLE",
+          "face_count": 1,
+          "direction": "+Y",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "+Y",
+              "tag": 39278
+            }
+          ]
+        },
+        {
+          "index": 11,
+          "name": "Slot Rectangular 12",
+          "type": "SLOT_RECTANGULAR",
+          "face_count": 5,
+          "direction": "+Y",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "+Y",
+              "tag": 39263
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "-Y",
+              "tag": 39604
+            },
+            {
+              "type": "Planar",
+              "direction": "+Z",
+              "tag": 39265
+            },
+            {
+              "type": "Planar",
+              "direction": "+X",
+              "tag": 39248
+            },
+            {
+              "type": "Planar",
+              "direction": "-X",
+              "tag": 39588
+            }
+          ]
+        },
+        {
+          "index": 17,
+          "name": "Through Hole 18",
+          "type": "STEP1HOLE",
+          "face_count": 1,
+          "direction": "+Y",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "+Y",
+              "tag": 39280
+            }
+          ]
+        },
+        {
+          "index": 19,
+          "name": "Through Hole 20",
+          "type": "STEP1HOLE",
+          "face_count": 1,
+          "direction": "+Y",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "+Y",
+              "tag": 39133
+            }
+          ]
+        },
+        {
+          "index": 21,
+          "name": "Through Hole 22",
+          "type": "STEP1HOLE",
+          "face_count": 1,
+          "direction": "+Y",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "+Y",
+              "tag": 39237
+            }
+          ]
+        },
+        {
+          "index": 22,
+          "name": "Through Hole 23",
+          "type": "STEP1HOLE",
+          "face_count": 1,
+          "direction": "+Y",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "+Y",
+              "tag": 39105
+            }
+          ]
+        },
+        {
+          "index": 27,
+          "name": "Through Hole 28",
+          "type": "STEP1HOLE",
+          "face_count": 1,
+          "direction": "+Y",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "+Y",
+              "tag": 39605
+            }
+          ]
+        },
+        {
+          "index": 34,
+          "name": "Through Hole 35",
+          "type": "STEP1HOLE",
+          "face_count": 1,
+          "direction": "+Y",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "+Y",
+              "tag": 39158
+            }
+          ]
+        },
+        {
+          "index": 36,
+          "name": "Slot Rectangular 37",
+          "type": "SLOT_RECTANGULAR",
+          "face_count": 5,
+          "direction": "-Y",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "-Y",
+              "tag": 39157
+            },
+            {
+              "type": "Planar",
+              "direction": "+Z",
+              "tag": 39162
+            },
+            {
+              "type": "Planar",
+              "direction": "+X",
+              "tag": 39130
+            },
+            {
+              "type": "Planar",
+              "direction": "-X",
+              "tag": 39609
+            },
+            {
+              "type": "Cylindrical",
+              "direction": "+Y",
+              "tag": 39109
+            }
+          ]
+        },
+        {
+          "index": 41,
+          "name": "Through Hole 42",
+          "type": "STEP1HOLE",
+          "face_count": 1,
+          "direction": "+Y",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "+Y",
+              "tag": 39259
+            }
+          ]
+        },
+        {
+          "index": 47,
+          "name": "Through Hole 48",
+          "type": "STEP1HOLE",
+          "face_count": 1,
+          "direction": "+Y",
+          "faces": [
+            {
+              "type": "Cylindrical",
+              "direction": "+Y",
+              "tag": 39145
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "summary": {
+    "minimum_setups": 3,
+    "total_features": 53,
+    "total_features_per_setup": {
+      "+Z": {
+        "HOLE_ROUND_INTERRUPTED_STRAIGHT": 2,
+        "STEP1POCKET": 13,
+        "SLOT_RECTANGULAR": 2,
+        "POCKET_ROUND_TAPERED": 3,
+        "SURFACE_PLANAR_RECTANGULAR": 9,
+        "SURFACE_PLANAR": 1
+      },
+      "-Z": {
+        "STEP1POCKET": 5,
+        "POCKET_ROUND_TAPERED": 3,
+        "SURFACE_PLANAR_RECTANGULAR": 2
+      },
+      "-Y": {
+        "STEP1HOLE": 11,
+        "SLOT_RECTANGULAR": 2
+      }
+    },
+    "machining_sequence": [
+      "Setup 1 (+Z 正面加工(顶面+侧刃铣侧壁)): merged -X,+Y,+Z,-Y,+X, 30 features, 78 faces. Ops: Cavity Mill, Drill, Face Mill, Planar Mill, Spot Drill",
+      "Setup 2 (-Z 反面加工(翻面)): merged -Z, 10 features, 15 faces. Ops: Cavity Mill, Drill, Face Mill, Planar Mill, Spot Drill",
+      "Setup 3 (-Y 前面孔加工(立装)): merged +Y,-Y, 13 features, 21 faces. Ops: Drill, Planar Mill, Spot Drill"
+    ]
+  }
+}

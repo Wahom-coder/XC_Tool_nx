@@ -1,0 +1,118 @@
+{
+ "ok": true,
+ "passed": 22,
+ "failed": 0,
+ "total": 22,
+ "results": [
+  {
+   "name": "孔规则段=70",
+   "ok": true,
+   "detail": "got 70"
+  },
+  {
+   "name": "板类模板段=33",
+   "ok": true,
+   "detail": "got 33"
+  },
+  {
+   "name": "外形加工链>=3",
+   "ok": true,
+   "detail": "3 ops: 飞顶面,仅选体,外形精光"
+  },
+  {
+   "name": "类别映射=24",
+   "ok": true,
+   "detail": "got 24"
+  },
+  {
+   "name": "操作清单=15",
+   "ok": true,
+   "detail": "got 15"
+  },
+  {
+   "name": "刀具清单=15",
+   "ok": true,
+   "detail": "got 15"
+  },
+  {
+   "name": "选面颜色规则>=5",
+   "ok": true,
+   "detail": "[56, 108, 155, 186, 201]"
+  },
+  {
+   "name": "选面属性规则=2",
+   "ok": true,
+   "detail": "[('FACE_F', '1'), ('FACE_R', '1')]"
+  },
+  {
+   "name": "一键配置=8项",
+   "ok": true,
+   "detail": "got 8"
+  },
+  {
+   "name": "无加载错误",
+   "ok": true,
+   "detail": "{}"
+  },
+  {
+   "name": "R1 垂直通孔→+Z",
+   "ok": true,
+   "detail": "+Z R1"
+  },
+  {
+   "name": "R2+R8 横向通孔→+Y独立装夹",
+   "ok": true,
+   "detail": "+Y R2+R8"
+  },
+  {
+   "name": "R3+R8 横向盲孔→开口方向",
+   "ok": true,
+   "detail": "+Y R3+R8"
+  },
+  {
+   "name": "R4 侧面→+Z侧铣",
+   "ok": true,
+   "detail": "+Z R4"
+  },
+  {
+   "name": "R5 顶面→+Z面铣",
+   "ok": true,
+   "detail": "+Z R5"
+  },
+  {
+   "name": "R6 底面→+Z不加工",
+   "ok": true,
+   "detail": "+Z R6 m=False"
+  },
+  {
+   "name": "R7 通槽缺口→+Z",
+   "ok": true,
+   "detail": "+Z sys=14 R7"
+  },
+  {
+   "name": "孔全尺寸(0.5-60mm)三段式覆盖",
+   "ok": true,
+   "detail": "共360组合, 缺失0: []"
+  },
+  {
+   "name": "Ø3.3通孔链=打点→钻孔→倒角",
+   "ok": true,
+   "detail": "通用打点→通孔钻孔→钻倒角"
+  },
+  {
+   "name": "Ø38通孔链含铣孔",
+   "ok": true,
+   "detail": "通用打点→DR14.0预钻孔→盲孔铣孔D18-26→盲孔光侧面D18-25→铣倒角"
+  },
+  {
+   "name": "板类开放槽宽度(0.5-100mm)覆盖",
+   "ok": true,
+   "detail": "缺失0个: []"
+  },
+  {
+   "name": "外形链含飞顶面/外形精光",
+   "ok": true,
+   "detail": "飞顶面,仅选体,外形精光"
+  }
+ ]
+}
