@@ -54,9 +54,11 @@ details.feat summary:hover{color:#4fd1ff}
   <h1>XC_Tool_nx</h1>
   <div class="upload-zone">
     <label class="file-label" for="fileInput">选择 STEP/PRT 文件</label>
-    <input type="file" id="fileInput" multiple accept=".step,.stp,.igs,.iges,.prt">
+    <input type="file" id="fileInput" multiple accept=".step,.stp,.igs,.iges,.prt,.cls,.clsf,.nc,.txt">
     <span id="fileName">未选择文件</span>
     <label class="mesh-opt"><input type="checkbox" id="meshToggle" checked>3D预览</label>
+    <label class="mesh-opt"><input type="checkbox" id="nonFinalToggle" checked>显示非最终预览</label>
+    <label class="mesh-opt" title="0=零件包容体；需要开粗留料时填正数">毛坯余量 <input type="number" id="stockOffset" value="0" step="0.5" min="0" style="width:48px"> mm/侧（0=包容体）</label>
     <button class="primary" id="analyzeBtn" disabled>一键编程</button>
   </div>
   <span id="status">就绪</span>
@@ -72,6 +74,9 @@ details.feat summary:hover{color:#4fd1ff}
   <span id="bboxSize" style="font-size:12px;color:#ffd74f"></span>
 </div>
     <div id="viewerHint">选择文件后先显示原始模型<br>点击“一键编程”：特征/装夹/开粗刀路/NC<br><br><button class="ghost" onclick="loadDefaultModel()">加载示例零件</button></div>
+    <div id="pathLegend" style="position:absolute;left:12px;bottom:10px;display:none;font-size:12px;pointer-events:none;background:rgba(10,12,18,.6);padding:5px 9px;border-radius:4px;color:#9fb0c8">
+      <span style="color:#4a7dff">━</span> 切削进给　<span style="color:#ff5555">╌</span> 快速移动
+    </div>
   </div>
   <aside>
     <section>
@@ -132,6 +137,7 @@ let highlightedFaces=new Set(),FEATURE_COLOR=[0.9,0.45,1.0],tag2face={},featRows
 let pendingHighlight=null;
 let modelTranslate=new THREE.Vector3(),modelScale=1.0;
 let toolShowAll=false,toolVisiblePrev=[];
+let showNonFinal=true;
 let currentOp=-1;
 let toolGroup=null,toolOps=[],lastOpsData=[],straightenOffset=new THREE.Vector3();
 let mesh = null, geometry = null, colorAttr = null;
@@ -308,7 +314,7 @@ function loadModel(stlUrl,faceUrl,cb){
       if(lastOpsData.length){
         buildToolLines();
         if(toolShowAll){
-          toolOps.forEach(function(l){if(l)l.visible=true;});
+          toolOps.forEach(function(l,i){if(l)l.visible=showNonFinal||!(lastOpsData[i]&&(lastOpsData[i].synthetic||lastOpsData[i].preview));});
           toolVisiblePrev=toolOps.map(function(l){return !!(l&&l.visible);});
           toolShowAll=false;
           document.getElementById('status').textContent='\u5df2\u663e\u793a\u5200\u8def '+lastOpsData.length+' \u9053';
@@ -618,8 +624,12 @@ document.getElementById('analyzeBtn').addEventListener('click',async()=>{
   if(!currentJob)return;
   const fd=new FormData();
   fd.append('mesh',document.getElementById('meshToggle').checked?'1':'0');
+  fd.append('stock_offset',document.getElementById('stockOffset').value||'0');
   document.getElementById('analyzeBtn').disabled=true;
   resetToolpaths();
+  setupOrigins=null;originsVisible=false;
+  if(originGroup&&originGroup.parent){originGroup.parent.remove(originGroup);originGroup=null;}
+  document.getElementById('originBtn').textContent='显示分中原点';
   document.getElementById('status').textContent='已清除旧刀路，分析中...';
   try{
     const resp=await fetch('/analyze/'+currentJob,{method:'POST',body:fd});
@@ -629,6 +639,17 @@ document.getElementById('analyzeBtn').addEventListener('click',async()=>{
   }catch(err){
     document.getElementById('status').textContent='启动失败';
     document.getElementById('analyzeBtn').disabled=false;
+  }
+});
+document.getElementById('nonFinalToggle').addEventListener('change',function(){
+  showNonFinal=this.checked;
+  if(mesh&&lastOpsData.length){
+    buildToolLines();
+    toolOps.forEach(function(l,i){
+      if(l)l.visible=showNonFinal||!(lastOpsData[i].synthetic||lastOpsData[i].preview);
+    });
+    toolVisiblePrev=toolOps.map(function(l){return !!(l&&l.visible);});
+    document.getElementById('status').textContent=showNonFinal?'已显示非最终预览':'已隐藏非最终预览';
   }
 });
 async function pollStatus(){
@@ -709,9 +730,14 @@ function resetToolpaths(){
   purgeToolGroups();
   toolOps=[];toolVisiblePrev=[];lastOpsData=[];currentOp=-1;toolShowAll=false;
   document.querySelectorAll('.op-row,.op-head').forEach(function(el){el.remove();});
+  const lg=document.getElementById('pathLegend');
+  if(lg)lg.style.display='none';
 }
 function renderResults(results){
   featRows=[];setupIds=[];resetToolpaths();
+  setupOrigins=null;originsVisible=false;
+  if(originGroup&&originGroup.parent){originGroup.parent.remove(originGroup);originGroup=null;}
+  document.getElementById('originBtn').textContent='显示分中原点';
   const el=document.getElementById('results');
   el.innerHTML='';
   results.forEach((r,ri)=>{
@@ -767,9 +793,11 @@ function renderResults(results){
           var ri=featRows.length;
           featRows.push({name:(f.name||''),ids:ids,tags:(f.face_tags||[])});
           var chain2=(f.plan||[]).join('\u2192');
+          var ms2=(f.ms_ops||[]).map(function(o){return (o.template||'')+':'+(o.subop||'');}).filter(function(x){return x!==':';}).join(', ');
           html+='<div class="feat-row" style="cursor:pointer" onclick="_toggleFeature('+ri+')">'
             +'<span>'+(f.name||'')+'</span><em>'+((f.operations||[]).join('/')||(f.type||''))
             +(chain2?(' \u00b7 '+chain2):'')
+            +(ms2?(' \u00b7 \u6a21\u5723 '+ms2):'')
             +((f.reach==='blocked')?(' \u00b7 \u906e\u6321@'+f.reach_blocked_at+'mm'):'')
             +' \u00b7 '+ids.length+'\u9762</em></div>';
         });
@@ -778,7 +806,16 @@ function renderResults(results){
       });
       html+='</details>';
     }
-    if(r.blank)html+='<div class="meta">\u6bdb\u576f '+r.blank.length+' \u00d7 '+r.blank.width+' \u00d7 '+r.blank.height+' mm</div>';
+    if(r.stock&&r.stock.size){
+      var soff=+((r.stock.offset_mm)||0);
+      html+='<div class="meta">\u6bdb\u576f '+r.stock.size.map(function(v){return (+v).toFixed(1);}).join(' \u00d7 ')+' mm'
+        +(soff>0?('\uff08\u96f6\u4ef6+'+soff+'mm/\u4fa7\uff09'):'\uff08\u5305\u5bb9\u4f53\uff09')+'</div>';
+    }else if(r.blank){
+      html+='<div class="meta">\u6bdb\u576f '+r.blank.length+' \u00d7 '+r.blank.width+' \u00d7 '+r.blank.height+' mm</div>';
+    }
+    if(r.stock&&(+r.stock.offset_mm||0)===0){
+      html+='<div class="meta" style="color:#7f8ea3">\u6bdb\u576f=\u5305\u5bb9\u4f53\uff08\u65e0\u7559\u6599\uff09\uff1b\u5f00\u7c97/\u9762\u94e3\u9884\u89c8\u53ef\u80fd\u4e3a\u7a7a\uff0c\u9700\u8981\u7559\u6599\u65f6\u5728\u9876\u90e8\u8bbe\u7f6e\u4f59\u91cf</div>';
+    }
     if(r.stock&&r.stock.source)html+='<div class="meta">\u6bdb\u576f\u5b9a\u4e49: '+r.stock.source+'</div>';
     if(r.part_plan&&r.part_plan.ops&&r.part_plan.ops.length){
       html+='<details class="feat"><summary>\u6a21\u5723\u5de5\u827a\u94fe\uff08\u6bdb\u576f\u2192\u6210\u54c1\uff09\u00b7 '+(r.part_plan.name||'')+'</summary>';
@@ -799,6 +836,34 @@ function renderResults(results){
     }
     if(r.setup_url){
       html+='<a class="ghost" style="display:inline-block;margin-top:6px;margin-left:6px;text-decoration:none" href="/results/'+currentJob+'/'+r.setup_url+'" download>装夹 JSON</a>';
+    }
+    if(r.ms_task_url){
+      html+='<a class="ghost" style="display:inline-block;margin-top:6px;margin-left:6px;text-decoration:none" href="/results/'+currentJob+'/'+r.ms_task_url+'" download>模圣任务 JSON</a>';
+    }
+    if(r.ms_sheet_url){
+      html+='<a class="ghost" style="display:inline-block;margin-top:6px;margin-left:6px;text-decoration:none" href="/results/'+currentJob+'/'+r.ms_sheet_url+'" download>工序表 CSV</a>';
+    }
+    if(r.ms_task&&r.ms_task.summary){
+      var ms=r.ms_task.summary;
+      html+='<div class="meta">模圣任务: '+ms.setups+' 装夹 · '+ms.features+' 特征 · '
+        +ms.ms_ops+' 模板工序（模圣 GUI 生成）</div>';
+      html+='<div class="meta" style="color:#7f8ea3">本工具预览: NX真实 '
+        +ms.nx_real_ops+' / 合成 '+ms.synthetic_ops+'</div>';
+      html+='<div class="meta" style="color:#7f8ea3">开粗/顶面面铣：NX 型腔铣真实刀轨（NX 过切检查），生产最终由模圣模板生成</div>';
+      if(r.steps){
+        var _st=r.steps,_mm=[];
+        if(_st.rough)_mm.push('开粗 '+_st.rough+(_st.rough_gouge!==undefined?(' · 过切 '+_st.rough_gouge):''));
+        if(_st.FACE_TOP)_mm.push('顶面面铣 '+_st.FACE_TOP+(_st.FACE_TOP_gouge!==undefined?(' · 过切 '+_st.FACE_TOP_gouge):''));
+        if(_mm.length)html+='<div class="meta" style="color:#7f8ea3">'+_mm.join(' | ')+'</div>';
+      }
+      html+='<div class="meta" style="color:#7f8ea3">最终刀路：模圣生成 CLSF/NC 后上传，点“解析刀轨(CLSF/NC)”显示</div>';
+    }
+    if(r.ms_task&&r.ms_task.preprocess){
+      var pp=r.ms_task.preprocess;
+      html+='<div class="meta" style="color:#7f8ea3">预处理: 摆正 '
+        +((pp.straighten&&pp.straighten.applied)?'已执行':'未执行')
+        +' · 优化面 '+((pp.optimize_faces)?pp.optimize_faces.faces_before+'→'+pp.optimize_faces.faces_after:'-')
+        +' · 清线 '+pp.curves_deleted+' 条</div>';
     }
     if(r.cam_prt_url){
       html+='<a class="ghost" style="display:inline-block;margin-top:6px;margin-left:6px;text-decoration:none" href="/results/'+currentJob+'/'+r.cam_prt_url+'" download>下载NX刀轨部件(.prt)</a>';
@@ -857,6 +922,7 @@ function appendToolpaths(list){
         html+='<div class="feat-row op-row" id="oprow_'+gi+'" style="cursor:pointer" onclick="selectToolOp('+gi+')">'
           +'<span>'+(op.name||('OP_'+(gi+1)))
           +(op.tool?'<span style="color:#7f8ea3;margin-left:6px">['+op.tool+']</span>':'')
+          +(op.synthetic?'<span style="color:#ff7766;margin-left:6px">[\u5408\u6210]</span>':(op.preview?'<span style="color:#ffb84f;margin-left:6px">[NX\u9884\u89c8]</span>':''))
           +'</span><em>'+(op.moves||0)+'\u70b9</em></div>';
       });
     }
@@ -865,7 +931,7 @@ function appendToolpaths(list){
     el.appendChild(div);
   });
   if(mesh&&lastOpsData.length&&buildToolLines()){
-    toolOps.forEach(function(l){if(l)l.visible=true;});
+    toolOps.forEach(function(l,i){if(l)l.visible=showNonFinal||!(lastOpsData[i]&&(lastOpsData[i].synthetic||lastOpsData[i].preview));});
     toolVisiblePrev=toolOps.map(function(l){return !!(l&&l.visible);});
     toolShowAll=false;
     document.getElementById('status').textContent='\u5df2\u663e\u793a\u5200\u8def '+lastOpsData.length+' \u9053';
@@ -964,28 +1030,42 @@ function buildToolLines(){
   toolGroup.matrix.copy(m);
   lastOpsData.forEach(function(op,idx){
     const pth=op.path||null;
-    let cutPts=[],rapPts=[];
-    if(pth&&pth.length){
-      pth.forEach(function(e){(e[3]?cutPts:rapPts).push(new THREE.Vector3(e[0],e[1],e[2]));});
+    let cutSegs=[],rapSegs=[];
+    if(pth&&pth.length>1){
+      // 按相邻点分段：到达点是快移→红色虚线，到达点是进给→蓝色实线
+      for(let i=1;i<pth.length;i++){
+        const a=pth[i-1], b=pth[i];
+        const va=new THREE.Vector3(a[0],a[1],a[2]);
+        const vb=new THREE.Vector3(b[0],b[1],b[2]);
+        if(b[3]){ rapSegs.push(va,vb); }
+        else { cutSegs.push(va,vb); }
+      }
     }else if(op.points&&op.points.length){
-      op.points.forEach(function(p){cutPts.push(new THREE.Vector3(p[0],p[1],p[2]));});
+      for(let i=1;i<op.points.length;i++){
+        const a=op.points[i-1], b=op.points[i];
+        cutSegs.push(new THREE.Vector3(a[0],a[1],a[2]),
+                     new THREE.Vector3(b[0],b[1],b[2]));
+      }
     }else{toolOps.push(null);return;}
     const grp=new THREE.Group();
-    if(cutPts.length>1){
-      grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(cutPts),
+    if(cutSegs.length){
+      grp.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(cutSegs),
         new THREE.LineBasicMaterial({color:0x4a7dff})));
     }
-    if(rapPts.length>1){
-      const g=new THREE.BufferGeometry().setFromPoints(rapPts);
-      const l=new THREE.Line(g,new THREE.LineDashedMaterial({color:0xff5555,dashSize:1.6,gapSize:1.2}));
+    if(rapSegs.length){
+      const g=new THREE.BufferGeometry().setFromPoints(rapSegs);
+      const l=new THREE.LineSegments(g,new THREE.LineDashedMaterial({color:0xff5555,dashSize:1.6,gapSize:1.2}));
       l.computeLineDistances();
       grp.add(l);
     }
     grp.visible=!!(toolShowAll||toolVisiblePrev[idx]);
+    if((op.synthetic||op.preview)&&!showNonFinal)grp.visible=false;
     toolGroup.add(grp);
     toolOps.push(grp);
   });
   mesh.add(toolGroup);
+  const lg=document.getElementById('pathLegend');
+  if(lg)lg.style.display='block';
   return true;
 }
 function toggleToolOp(i){
@@ -1004,7 +1084,7 @@ function _clearOpRows(){
 function showAllOps(){
   if(!mesh)return;
   if(!toolOps.length&&!buildToolLines())return;
-  toolOps.forEach(function(l){if(l)l.visible=true;});
+  toolOps.forEach(function(l,i){if(l)l.visible=showNonFinal||!(lastOpsData[i]&&(lastOpsData[i].synthetic||lastOpsData[i].preview));});
   toolVisiblePrev=toolOps.map(function(l){return !!(l&&l.visible);});
   currentOp=-1;
   document.getElementById('status').textContent='\u663e\u793a\u5168\u90e8\u5200\u8def '+lastOpsData.length+' \u9053';
@@ -1017,6 +1097,11 @@ function hideAllOps(){
 }
 function selectToolOp(i){
   if(!mesh)return;
+  const op0=lastOpsData[i]||{};
+  if((op0.synthetic||op0.preview)&&!showNonFinal){
+    document.getElementById('status').textContent='该工序是非最终预览，勾选\u201c显示非最终预览\u201d后查看';
+    return;
+  }
   if(!toolOps.length&&!buildToolLines())return;
   const again=(currentOp===i&&toolOps[i]&&toolOps[i].visible);
   toolOps.forEach(function(l){if(l)l.visible=false;});

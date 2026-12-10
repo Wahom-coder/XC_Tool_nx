@@ -94,7 +94,8 @@ def _clean_generated(job_dir):
         return
     for p in job_dir.iterdir():
         n = p.name
-        if n.startswith(("mesh_", "cam_", "report_", "_cltmp_")):
+        if n.startswith(("mesh_", "cam_", "report_", "_cltmp_",
+                         "ms_task_", "ms_sheet_")):
             try:
                 if p.is_dir():
                     shutil.rmtree(p)
@@ -174,6 +175,7 @@ def _run_analysis(job_id, do_mesh=True):
         env["NX_PART"] = pf
         env["NX_REPORT"] = str(report_file)
         env["NX_MESH_DIR"] = str(mesh_dir) if do_mesh else ""
+        env["NX_STOCK_OFFSET"] = str(job.get("stock_offset", "0"))
         item = {"file": Path(pf).name, "preview_url": "preview_%d" % idx}
         try:
             subprocess.run([NX_EXE, str(NX_PIPELINE)], env=env, timeout=1800,
@@ -295,6 +297,7 @@ def analyze(job_id):
     if job.get("stage") in ("preview", "analyzing"):
         return jsonify({"error": "job busy"}), 409
     do_mesh = request.form.get("mesh", "1") not in ("0", "false", "off")
+    job["stock_offset"] = request.form.get("stock_offset", "0")
     job["stage"] = "analyzing"
     job["status"] = "running"
     job["progress"] = "分析中..."

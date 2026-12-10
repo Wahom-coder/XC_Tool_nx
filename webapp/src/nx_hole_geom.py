@@ -283,9 +283,14 @@ def synthetic_face_path(faces, step=8.0, clearance=5.0):
 
 
 def helical_bore_path(center, axis, dia, lo, hi, tool_d=10.0,
-                      stepdown=2.0, per_turn=24, clearance=5.0):
-    """大孔螺旋铣孔路径：螺旋下刀到孔底 + 整圆清底 + 快速退回。
-    center: 轴上一点；axis: 孔轴（朝外）；dia: 孔径；stepdown: 每圈下刀量。"""
+                      stepdown=2.0, per_turn=24, clearance=5.0,
+                      stepover=0.7, through=True):
+    """大孔铣削：分层 + 同心圆（由内向外），保证中心不剩芯。
+
+    dia <= 2*tool_d 时退化为单圈（刀具可覆盖中心）；
+    dia >  2*tool_d 时每层按 stepover*tool_d 由内向外走多圈，直到孔壁。
+    center: 轴上一点；axis: 孔轴；dia: 孔径；stepdown: 每层下刀量。
+    """
     import math
     n = (axis[0] ** 2 + axis[1] ** 2 + axis[2] ** 2) ** 0.5 or 1.0
     ax = [axis[0] / n, axis[1] / n, axis[2] / n]
@@ -304,10 +309,25 @@ def helical_bore_path(center, axis, dia, lo, hi, tool_d=10.0,
                (hi[0], hi[1], lo[2]), (hi[0], hi[1], hi[2])]
     proj = [sum((c[i] - center[i]) * ax[i] for i in range(3)) for c in corners]
     t_top, t_bot = max(proj), min(proj)
-    rh = max(dia / 2.0 - tool_d / 2.0, tool_d * 0.6)
+    R = dia / 2.0
+    rt = tool_d / 2.0
+    # 每层由内向外的一组环半径
+    if R <= 2.0 * rt + 1e-6:
+        radii = [max(R - rt, 0.0)]
+    else:
+        radii = []
+        r = rt
+        while r < R - rt - 1e-6:
+            radii.append(r)
+            r += stepover * tool_d
+        radii.append(R - rt)
 
-    def pt(t, ang):
-        r = rh
+    depth = t_top - t_bot
+    levels = max(1, int(math.ceil(depth / stepdown)))
+    zs = [t_top - depth * (i + 1) / levels for i in range(levels)]
+    zs[-1] = t_bot - (0.5 if through else 0.0)
+
+    def pt(t, r, ang):
         return [round(center[0] + ax[0] * t + u[0] * r * math.cos(ang) +
                       v[0] * r * math.sin(ang), 3),
                 round(center[1] + ax[1] * t + u[1] * r * math.cos(ang) +
@@ -316,19 +336,27 @@ def helical_bore_path(center, axis, dia, lo, hi, tool_d=10.0,
                       v[2] * r * math.sin(ang), 3)]
 
     pts = []
-    top_above = [round(center[i] + ax[i] * (t_top + clearance), 3)
-                 for i in range(3)]
-    pts.append(top_above + [1])
-    pts.append(pt(t_top, 0.0) + [1])
-    path_len = t_top - t_bot
-    turns = max(1, int(path_len / stepdown + 0.999))
-    total = turns * per_turn
-    for i in range(1, total + 1):
-        t = t_top - path_len * i / total
-        pts.append(pt(t, 2.0 * math.pi * i / per_turn) + [0])
-    for i in range(1, per_turn + 1):
-        pts.append(pt(t_bot, 2.0 * math.pi * i / per_turn) + [0])
-    pts.append(top_above + [1])
+    safe_t = t_top + clearance
+    r0 = radii[0]
+    prev_z = t_top
+    ang = 0.0
+    for z in zs:
+        # 快速下到已切过的上一层（或孔口），再螺旋下刀到本层
+        pts.append(pt(safe_t, r0, ang) + [1])
+        pts.append(pt(prev_z, r0, ang) + [1])
+        for i in range(1, per_turn + 1):
+            a = ang + 2.0 * math.pi * i / per_turn
+            tt = prev_z + (z - prev_z) * i / per_turn
+            pts.append(pt(tt, r0, a) + [0])
+        ang = ang + 2.0 * math.pi
+        # 本层由内向外走同心圆
+        for r in radii:
+            for i in range(1, per_turn + 1):
+                a = ang + 2.0 * math.pi * i / per_turn
+                pts.append(pt(z, r, a) + [0])
+            ang = ang + 2.0 * math.pi
+        pts.append(pt(safe_t, radii[-1], ang) + [1])
+        prev_z = z
     return pts
 
 

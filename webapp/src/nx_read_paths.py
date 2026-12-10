@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """读取已保存 prt 内全部 CAM 工序刀轨（模圣/任何 NX 编程结果）。
 env: NX_PART / NX_REPORT"""
-import os, json, time
+import os, sys, json, time
 import NXOpen
 import NXOpen.CAM
 import NXOpen.UF
@@ -13,55 +13,10 @@ out = {"file": os.path.basename(PART), "success": False, "operations": 0,
 t0 = time.time()
 
 
-def read_path_points(op, cap=8000):
-    entries = []
-    try:
-        path = op.GetPath()
-        try:
-            op.SavePath(path)
-        except Exception:
-            pass
-        i = 0
-        while len(entries) < cap and i < 80000:
-            try:
-                ev = path.GetToolpathEvent(i)
-            except Exception:
-                break
-            if ev is None:
-                break
-            m = None
-            try:
-                m = path.GetLinearMotion(i)
-            except Exception:
-                m = None
-            if m is not None:
-                try:
-                    ep = m.EndPoint
-                    mt = str(m.MotionType)
-                    entries.append([round(ep.X, 3), round(ep.Y, 3),
-                                    round(ep.Z, 3),
-                                    1 if "Rapid" in mt else 0])
-                except Exception:
-                    pass
-            else:
-                try:
-                    c = path.GetCircularMotion(i)
-                except Exception:
-                    c = None
-                if c is not None:
-                    try:
-                        ep = c.EndPoint
-                        mt = str(c.MotionType)
-                        entries.append([round(ep.X, 3), round(ep.Y, 3),
-                                        round(ep.Z, 3),
-                                        1 if "Rapid" in mt else 0])
-                    except Exception:
-                        pass
-            i += 1
-    except Exception:
-        pass
-    return entries
-
+for _p in (os.environ.get("NX_SRC_DIR", ""), r"D:\cwh\XC_Tool_nx\webapp\src"):
+    if _p and _p not in sys.path:
+        sys.path.insert(0, _p)
+from nx_path_reader import read_path_points   # 1-based / SavePath 顺序 / 圆弧插值 / 绝对坐标
 
 try:
     s = NXOpen.Session.GetSession()
@@ -87,7 +42,7 @@ try:
             setup.GenerateToolPath([op])
         except Exception:
             pass
-        pts = read_path_points(op)
+        pts, perr = read_path_points(op)
         try:
             st = str(op.GetStatus())
         except Exception:
@@ -96,7 +51,7 @@ try:
             "name": oname, "setup": "", "feature": "",
             "moves": len(pts), "path": pts,
             "points": [[p[0], p[1], p[2]] for p in pts],
-            "path_error": "" if pts else "无已生成刀路(状态 %s)" % st,
+            "path_error": perr or ("" if pts else "无已生成刀路(状态 %s)" % st),
             "tool": "", "synthetic": False})
     out["operations"] = sum(1 for o in out["ops_data"] if o["moves"] > 0)
     out["success"] = True

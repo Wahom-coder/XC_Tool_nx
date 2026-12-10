@@ -5,7 +5,7 @@
 原生读取/CL 兜底/侧孔合成路径 -> 保存 cam_*.prt
 env: NX_PART / NX_REPORT / NX_MESH_DIR / NX_SRC_DIR / NX_LIB_DIR
 """
-import os, sys, json, time, re
+import os, sys, json, time, re, csv
 import NXOpen
 import NXOpen.UF
 import NXOpen.CAM
@@ -15,6 +15,10 @@ REPORT = os.environ.get("NX_REPORT", "")
 MESH_DIR = os.environ.get("NX_MESH_DIR", "")
 SRC = os.environ.get("NX_SRC_DIR", "")
 LIB = os.environ.get("NX_LIB_DIR", r"D:\cwh\XC_Tool_nx")
+try:
+    STOCK_OFF = float(os.environ.get("NX_STOCK_OFFSET", "0") or 0)
+except Exception:
+    STOCK_OFF = 0.0
 for p in (SRC, LIB):
     if p and p not in sys.path:
         sys.path.insert(0, p)
@@ -42,53 +46,7 @@ def op_rank(name):
     return 10
 
 
-def read_path_points(op, cap=6000):
-    """NX 原生刀路事件（直线/圆弧）"""
-    entries = []
-    try:
-        path = op.GetPath()
-        try:
-            op.SavePath(path)
-        except Exception:
-            pass
-        i = 0
-        while len(entries) < cap and i < 60000:
-            try:
-                ev = path.GetToolpathEvent(i)
-            except Exception:
-                break
-            if ev is None:
-                break
-            try:
-                m = path.GetLinearMotion(i)
-            except Exception:
-                m = None
-            if m is not None:
-                try:
-                    ep = m.EndPoint
-                    mt = str(m.MotionType)
-                    entries.append([round(ep.X, 3), round(ep.Y, 3), round(ep.Z, 3),
-                                    1 if "Rapid" in mt else 0])
-                except Exception:
-                    pass
-            else:
-                try:
-                    c = path.GetCircularMotion(i)
-                except Exception:
-                    c = None
-                if c is not None:
-                    try:
-                        ep = c.EndPoint
-                        mt = str(c.MotionType)
-                        entries.append([round(ep.X, 3), round(ep.Y, 3),
-                                        round(ep.Z, 3),
-                                        1 if "Rapid" in mt else 0])
-                    except Exception:
-                        pass
-            i += 1
-    except Exception as e:
-        return entries, str(e)[:80]
-    return entries, ""
+from nx_path_reader import read_path_points   # 原生刀轨读取（1-based / SavePath 顺序 / 圆弧插值）
 
 
 def parse_nc(text):
@@ -202,6 +160,37 @@ def tool_name_of(op):
         return ""
 
 
+def tool_info(op, nc):
+    """读取工序实际刀具：返回 (显示名 Dxx, 刀具库ID, 直径mm)"""
+    tid, dia = "", 0.0
+    try:
+        t = op.GetParent(NXOpen.CAM.CAMSetup.View.MachineTool)
+        tid = getattr(t, "Name", "") or ""
+        for meth in ("CreateDrillSpotdrillToolBuilder",
+                     "CreateDrillStdToolBuilder",
+                     "CreateMillToolBuilder"):
+            try:
+                b = getattr(nc, meth)(t)
+            except Exception:
+                continue
+            try:
+                dia = float(b.TlDiameterBuilder.Value)
+            except Exception:
+                dia = 0.0
+            finally:
+                try:
+                    b.Destroy()
+                except Exception:
+                    pass
+            if dia > 0:
+                break
+    except Exception:
+        pass
+    if dia > 0:
+        return ("D%.1f" % dia), tid, dia
+    return tid, tid, 0.0
+
+
 try:
     session = NXOpen.Session.GetSession()
     uf = NXOpen.UF.UFSession.GetUFSession()
@@ -261,6 +250,7 @@ try:
     bodies = [b for b in part.Bodies]
     out["bodies"] = len(bodies)
     out["faces"] = sum(len(b.GetFaces()) for b in bodies)
+    orig_body_tags = {b.Tag for b in bodies}      # 之后新增的块体都视为派生毛坯块，结尾删除
 
     # 3) CAM setup + WORKPIECE
     uf.Cam.InitSession()
@@ -279,6 +269,48 @@ try:
     nc = setup.CAMGroupCollection
     oc = setup.CAMOperationCollection
     udf = NXOpen.CAM.NCGroupCollection.UseDefaultName.FalseValue
+
+
+    def apply_blank_offsets(geom, off):
+        """自动块毛坯：先由零件包围盒算出块尺寸（ResetBlockSize），再加每侧余量。
+        注意 ResetBlockSize 会把余量清零，所以必须先 Reset 再设余量；
+        底面(-Z)是装夹基准，不放余量。返回 [L, W, H] 或错误串。"""
+        try:
+            b = nc.CreateMillGeomBuilder(geom)
+        except Exception as e:
+            return "err " + str(e)[:80]
+        try:
+            bg = b.BlankGeometry
+            try:
+                bg.BlankDefinitionType = bg.BlankDefinitionTypes.AutoBlock
+            except Exception:
+                pass
+            try:
+                bg.ResetBlockSize()
+            except Exception:
+                pass
+            for a, v in (("AutoBlockOffsetPositiveX", off),
+                         ("AutoBlockOffsetPositiveY", off),
+                         ("AutoBlockOffsetPositiveZ", off),
+                         ("AutoBlockOffsetNegativeX", off),
+                         ("AutoBlockOffsetNegativeY", off),
+                         ("AutoBlockOffsetNegativeZ", 0.0)):
+                try:
+                    setattr(bg, a, float(v))
+                except Exception:
+                    pass
+            try:
+                size = [round(bg.BlockLength, 3), round(bg.BlockWidth, 3),
+                        round(bg.BlockHeight, 3)]
+            except Exception:
+                size = "?"
+        finally:
+            try:
+                b.Commit()
+            except Exception:
+                pass
+            b.Destroy()
+        return size
     groot = setup.GetRoot(NXOpen.CAM.CAMSetup.View.Geometry)
     wp = find_group(groot, "WORKPIECE")
     if wp is None:
@@ -293,25 +325,20 @@ try:
     try:
         bg = b.BlankGeometry
         bg.BlankDefinitionType = bg.BlankDefinitionTypes.AutoBlock
-        for a in ("AutoBlockOffsetPositiveX", "AutoBlockOffsetPositiveY",
-                  "AutoBlockOffsetPositiveZ", "AutoBlockOffsetNegativeX",
-                  "AutoBlockOffsetNegativeY", "AutoBlockOffsetNegativeZ"):
-            try:
-                setattr(bg, a, 2.0)
-            except Exception:
-                pass
-        try:
-            bg.ResetBlockSize()
-        except Exception:
-            pass
     except Exception:
         pass
     b.Commit()
     b.Destroy()
+    out["steps"]["blank_block"] = apply_blank_offsets(wp, STOCK_OFF)
 
     # 3.5) 分中原点：各加工方向包容体外切平面的中心
     from nx_hole_geom import body_bbox
     lo, hi = body_bbox(bodies)
+    stock_off = STOCK_OFF
+    stock_lo = [round(lo[i] - stock_off, 3) for i in range(3)]
+    stock_lo[2] = round(lo[2], 3)          # 底面是装夹基准，不放余量
+    stock_hi = [round(hi[i] + stock_off, 3) for i in range(3)]
+    stock_size = [round(stock_hi[i] - stock_lo[i], 3) for i in range(3)]
 
     def tangent_origin(d):
         cx = round((lo[0] + hi[0]) / 2.0, 3)
@@ -371,8 +398,17 @@ try:
             out["mesh_error"] = str(e)[:100]
 
     # 毛坯(包容体)定义：零件包围盒 + 2mm 每侧（NX 自动块）
-    out["stock"] = {"source": "毛坯=零件包容体+2mm/侧(自动块)",
-                    "offset_mm": 2.0, "blank": out.get("blank", {})}
+    out["stock"] = {
+        "source": ("毛坯=零件包容体(自动块)" if abs(STOCK_OFF) < 1e-9
+                   else "毛坯=零件包容体+%.1fmm/侧(自动块)" % STOCK_OFF),
+        "offset_mm": stock_off,
+        "part_min": [round(v, 3) for v in lo],
+        "part_max": [round(v, 3) for v in hi],
+        "min": stock_lo,
+        "max": stock_hi,
+        "size": stock_size,
+        "blank": out.get("blank", {})
+    }
 
     # 5) 真 FBM 特征识别
     rb = setup.CreateFeatureRecognitionBuilder(wp)
@@ -778,6 +814,50 @@ try:
     except Exception as e:
         out["steps"]["reach_err"] = str(e)[:100]
 
+    # R11 最少装夹：只含通孔的装夹，若对面装夹已存在且可达，
+    # 通孔可从对面钻进，合并到对面并删除该装夹
+    try:
+        present = {f["dir"] for f in feat_info}
+        merged = []
+        for d in list(present):
+            if d not in VEC3:
+                continue
+            fs = [f for f in feat_info
+                  if f["dir"] == d and f.get("machining")]
+            if not fs:
+                continue
+            if not all(f.get("is_hole") and f.get("through") for f in fs):
+                continue
+            opp = {"+X": "-X", "-X": "+X", "+Y": "-Y",
+                   "-Y": "+Y", "+Z": "-Z", "-Z": "+Z"}[d]
+            if opp not in present:
+                continue
+            ok_all = True
+            for f in fs:
+                try:
+                    fl = f.get("faces") or list(f["obj"].GetFaces())
+                    st, _at = _check(fl, opp)
+                    if st != "ok":
+                        ok_all = False
+                        break
+                except Exception:
+                    ok_all = False
+                    break
+            if not ok_all:
+                continue
+            for f in fs:
+                f["dir"] = opp
+                f["reassigned_from"] = d
+                f["reason"] = (f.get("reason", "") +
+                               "；通孔可反向钻进，合并到%s装夹(R11)" % opp)
+                merged.append({"name": f["name"], "from": d, "to": opp})
+                reassigned.append({"name": f["name"], "from": d, "to": opp})
+            present.discard(d)
+        if merged:
+            out["steps"]["setup_merged"] = merged
+    except Exception as e:
+        out["steps"]["setup_merge_err"] = str(e)[:100]
+
     tc = {}
     for ft in feat_info:
         tc[ft["type_display"]] = tc.get(ft["type_display"], 0) + 1
@@ -845,7 +925,7 @@ try:
                              "path": pts,
                              "points": [[x[0], x[1], x[2]] for x in pts],
                              "path_error": reason + "(" + label + ")",
-                             "tool": tool, "synthetic": True})
+                             "tool": tool, "tool_dia": dia, "synthetic": True})
             feat_ops_map.setdefault(f["name"], []).append(oname)
             out["steps"].setdefault("synth_" + f["dir"], []).append(oname)
 
@@ -857,7 +937,16 @@ try:
             center, axis, dname, dia = hg
             # 模圣规则：大孔(直径>=20mm)用铣刀螺旋铣孔，不走钻孔
             if dia >= 20.0:
-                pts = helical_bore_path(center, axis, dia, lo, hi, 10.0)
+                # 圆柱轴向量方向可能是 -Z，必须翻到装夹/开口方向
+                ax_use = axis
+                try:
+                    _b = VEC[f["dir"]]
+                    if axis[0] * _b[0] + axis[1] * _b[1] + axis[2] * _b[2] < 0:
+                        ax_use = (-axis[0], -axis[1], -axis[2])
+                except Exception:
+                    pass
+                pts = helical_bore_path(center, ax_use, dia, lo, hi, 10.0,
+                                        through=bool(f.get("through", True)))
                 oname = "HOLE_MILL_" + _safe_name(f["name"])
                 ops_data.append({"name": oname, "setup": f["dir"],
                                  "feature": f["name"], "moves": len(pts),
@@ -865,7 +954,8 @@ try:
                                  "points": [[x[0], x[1], x[2]]
                                             for x in pts],
                                  "path_error": "螺旋铣孔(合成)",
-                                 "tool": "D10", "synthetic": True})
+                                 "tool": "D10", "tool_dia": 10.0,
+                                 "synthetic": True})
                 feat_ops_map.setdefault(f["name"], []).append(oname)
                 op_index += 1
                 out["steps"].setdefault("bore_mill", []).append(
@@ -886,12 +976,17 @@ try:
                 pts, err = [], ""
                 try:
                     setup.GenerateToolPath([op])
-                    pts, err = read_path_points(op)
+                    pts, err = read_path_points(op)   # 原生坐标=零件绝对坐标
                 except Exception as e:
                     err = str(e)[:100]
-                cl_pts, cl_err = path_from_cl(setup, op, outdir, op_index)
-                if len(cl_pts) > len(pts):
-                    pts, err = cl_pts, cl_err
+                if not pts:
+                    cl_pts, cl_err = path_from_cl(setup, op, outdir, op_index)
+                    if len(cl_pts) > len(pts):
+                        o = tangent_origin("+Z")      # CLSF 为 MCS 坐标，补回分中原点
+                        pts = [[round(p[0] + o[0], 3), round(p[1] + o[1], 3),
+                                round(p[2] + o[2], 3), p[3]] for p in cl_pts]
+                        err = cl_err
+                op_index += 1
                 # 钻孔类：补退刀点，显示完整循环
                 if pts and any(k in oname.upper() for k in
                                ("SPOT", "DRILL", "PECK", "TAP", "BORE")) \
@@ -899,15 +994,13 @@ try:
                     pts = list(pts) + [list(pts[0])]
                 if not pts:
                     continue
-                # NX 刀轨在 MCS 坐标系下；根 MCS 已平移到顶面分中原点
-                o = tangent_origin("+Z")
-                pts = [[round(p[0] + o[0], 3), round(p[1] + o[1], 3),
-                        round(p[2] + o[2], 3), p[3]] for p in pts]
+                tlabel, tid, tdia = tool_info(op, nc)
                 ops_data.append({"name": oname, "setup": f["dir"],
                                  "feature": f["name"], "moves": len(pts),
                                  "path": pts,
                                  "points": [[x[0], x[1], x[2]] for x in pts],
-                                 "path_error": err, "tool": tool_name_of(op),
+                                 "path_error": err, "tool": tlabel,
+                                 "tool_id": tid, "tool_dia": tdia,
                                  "synthetic": False})
                 feat_ops_map.setdefault(f["name"], []).append(oname)
                 real.append(oname)
@@ -950,11 +1043,13 @@ try:
             o = tangent_origin("+Z")
             pts = [[round(p[0] + o[0], 3), round(p[1] + o[1], 3),
                     round(p[2] + o[2], 3), p[3]] for p in pts]
+            tlabel, tid, tdia = tool_info(op, nc)
             ops_data.append({"name": oname, "setup": f["dir"],
                              "feature": f["name"], "moves": len(pts),
                              "path": pts,
                              "points": [[x[0], x[1], x[2]] for x in pts],
-                             "path_error": err, "tool": tool_name_of(op),
+                             "path_error": err, "tool": tlabel,
+                             "tool_id": tid, "tool_dia": tdia,
                              "synthetic": False})
             feat_ops_map.setdefault(f["name"], []).append(oname)
             op_index += 1
@@ -1068,35 +1163,27 @@ try:
             try:
                 bg = builder.BlankGeometry
                 bg.BlankDefinitionType = bg.BlankDefinitionTypes.AutoBlock
-                for a in ("AutoBlockOffsetPositiveX", "AutoBlockOffsetPositiveY",
-                          "AutoBlockOffsetPositiveZ", "AutoBlockOffsetNegativeX",
-                          "AutoBlockOffsetNegativeY", "AutoBlockOffsetNegativeZ"):
-                    try:
-                        setattr(bg, a, 2.0)
-                    except Exception:
-                        pass
-                try:
-                    bg.ResetBlockSize()
-                except Exception:
-                    pass
             except Exception:
                 pass
+            # 余量在 Commit 之后用 apply_blank_offsets() 加（Reset 会清零余量）
 
         def add_op_record(op, d, m, origin, label, feat_names):
             pts, err = read_path_points(op)
-            cl_pts, cl_err = path_from_cl(setup, op, outdir,
-                                          op_index + 5000 + mill_added)
-            if len(cl_pts) > len(pts):
-                pts, err = cl_pts, cl_err
+            if not pts:
+                # 原生读取失败时才走 CLSF 后处理兜底（CLSF 是 MCS 坐标，需换回零件坐标）
+                cl_pts, cl_err = path_from_cl(setup, op, outdir,
+                                              op_index + 5000 + mill_added)
+                if len(cl_pts) > len(pts):
+                    pts, err = to_part(cl_pts, m, origin), cl_err
             if not pts:
                 return False
-            pts = to_part(pts, m, origin)
             ops_data.append({"name": op.Name, "setup": d,
                              "feature": "+".join(feat_names)[:100],
                              "moves": len(pts), "path": pts,
                              "points": [[x[0], x[1], x[2]] for x in pts],
                              "path_error": err,
-                             "tool": "D12", "synthetic": False})
+                             "tool": "D12", "tool_dia": 12.0,
+                             "synthetic": False})
             for fn in feat_names:
                 feat_ops_map.setdefault(fn, []).append(op.Name)
             out["steps"].setdefault("mill_ops", []).append(
@@ -1123,6 +1210,7 @@ try:
                     set_blank(mb)
                     mb.Commit()
                     mb.Destroy()
+                    apply_blank_offsets(mg, STOCK_OFF)
                     op = None
                     for sub in subs:
                         try:
@@ -1154,7 +1242,8 @@ try:
                                     "path": sp,
                                     "points": [[x[0], x[1], x[2]] for x in sp],
                                     "path_error": "合成铣削路径",
-                                    "tool": "D12", "synthetic": True})
+                                    "tool": "D12", "tool_dia": 12.0,
+                                    "synthetic": True})
                                 feat_ops_map.setdefault(f["name"], []).append(oname)
                                 out["steps"].setdefault("synth_mill", []).append(oname)
                                 mill_added += 1
@@ -1164,7 +1253,25 @@ try:
     except Exception as e:
         out["steps"]["mill_section"] = str(e)[:200]
 
-    # 6.8) 等高开粗（CAVITY_MILL）：沿毛坯外轮廓走刀，缺口/台阶/异形一起铣掉
+    # 6.7) 毛坯 = WORKPIECE 自动块（零件包容体 + 每侧余量，底面为装夹基准不留量）
+    #      不再创建实体毛坯 body（工序级 BlankGeometry 绑实体在 NX 中不生效）
+    stock_body = None
+    out["steps"]["blank_size"] = stock_size
+    out["steps"]["blank_note"] = ("毛坯=包容体(无余量)" if abs(STOCK_OFF) < 1e-9
+                                  else "毛坯=包容体+%.2fmm/侧, 底面不留" % STOCK_OFF)
+
+    # 6.8) 开粗 + 顶面面铣（模圣 CAVITY_ROUGH / 飞顶面 口径，NX 型腔铣真实刀轨）
+    def _set_feed_speed(op_b, rpm, feed):
+        try:
+            fb = op_b.FeedsBuilder
+            fb.SpindleRpmBuilder.Value = float(rpm)
+            fb.FeedCutBuilder.Value = float(feed)
+            fb.FeedEngageBuilder.Value = float(feed)
+            fb.FeedFirstCutBuilder.Value = float(feed)
+            fb.FeedStepoverBuilder.Value = float(feed)
+        except Exception:
+            pass
+
     try:
         if os.environ.get("NX_DO_ROUGH", "1") != "1":
             out["steps"]["rough"] = "skipped(NX_DO_ROUGH=0)"
@@ -1175,12 +1282,22 @@ try:
             prog2 = find_group(proot2, "PROGRAM")
         mroot2 = setup.GetRoot(NXOpen.CAM.CAMSetup.View.MachineMethod)
         mth2 = None
-        for c in mroot2.GetMembers():
-            if getattr(c, "Name", "") != "NONE":
-                mth2 = c
+        for want in ("MILL_ROUGH", "MILL_METHOD", "MILL_SEMI_FINISH", "MILL_FINISH"):
+            mth2 = find_group(mroot2, want)
+            if mth2 is not None:
                 break
+        if mth2 is None:
+            for c in mroot2.GetMembers():
+                if getattr(c, "Name", "") != "NONE":
+                    mth2 = c
+                    break
         troot2 = setup.GetRoot(NXOpen.CAM.CAMSetup.View.MachineTool)
-        rough_tool = nc.CreateTool(troot2, "mill_planar", "MILL", udf, "T_ROUGH_D10")
+        rough_tool = None
+        for c in troot2.GetMembers():
+            if getattr(c, "Name", "") == "T_ROUGH_D10":
+                rough_tool = c
+        if rough_tool is None:
+            rough_tool = nc.CreateTool(troot2, "mill_planar", "MILL", udf, "T_ROUGH_D10")
         rtb = nc.CreateMillToolBuilder(rough_tool)
         for attr, val in (("TlDiameterBuilder", 10.0),
                           ("TlFluteLnBuilder", 45.0),
@@ -1192,74 +1309,169 @@ try:
             except Exception: pass
         rtb.Commit(); rtb.Destroy()
 
-        # 根 MCS 原点 = +Z 顶面分中
-        mcs_r = find_group(groot, "MCS_MILL") or find_group(groot, "MCS")
-        zo = tangent_origin("+Z")
-        rmb = nc.CreateMillOrientGeomBuilder(mcs_r)
-        rmb.Mcs = part.CoordinateSystems.CreateCoordinateSystem(
-            NXOpen.Point3d(zo[0], zo[1], zo[2]),
-            NXOpen.Matrix3x3(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0), False)
-        rmb.Commit(); rmb.Destroy()
+        m_id = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
+        o_z = tangent_origin("+Z")
 
-        rough_op = oc.Create(prog2, mth2, rough_tool, wp,
-                             "mill_contour", "cavity_mill", opudf, "OPEN_ROUGH")
-        try:
-            setup.GenerateToolPath([rough_op])
-        except Exception as e:
-            out["steps"]["rough_gen"] = str(e)[:100]
-        pts_r, err_r = read_path_points(rough_op)
-        if not pts_r:
-            pts_r, err_r = path_from_cl(setup, rough_op, outdir, op_index + 8000)
+        def _gouges(op):
+            try:
+                op.PerformGougeCheck(NXOpen.CAM.GougeCheckResults.Option.UseOperation)
+                return int(op.GougeCheckResults.NumberGouges)
+            except Exception as e:
+                return "err " + str(e)[:40]
+
+        def _mk_cavity(name, cut_faces=None, pattern=None, step_pct=None,
+                       depth=None, part_stock=0.0, floor_stock=0.0):
+            """建一道 NX 型腔铣(cavity_mill)并生成刀轨。毛坯继承 WORKPIECE 自动块。
+            返回 (op, pts, err)；pts 为绝对坐标 [[x,y,z,rapid],...]"""
+            op = oc.Create(prog2, mth2, rough_tool, wp, "mill_contour",
+                           "cavity_mill", opudf, name)
+            b = oc.CreateCavityMillingBuilder(op)
+            try:
+                pg = b.PartGeometry
+                gs = pg.CreateGeometrySet()
+                pg.AppendGeometrySet(gs, bodies)
+                if cut_faces:
+                    cg = b.CutAreaGeometry
+                    gs2 = cg.CreateGeometrySet()
+                    cg.AppendGeometrySet(gs2, cut_faces)
+                try:
+                    if pattern:
+                        b.CutPattern.CutPattern = getattr(
+                            NXOpen.CAM.CutPatternBuilder.Types, pattern)
+                    if step_pct is not None:
+                        so = b.CutPattern.Stepover
+                        so.StepoverType = NXOpen.CAM.StepoverBuilder.StepoverTypes.PercentToolFlat
+                        so.PercentToolFlatBuilder.Value = float(step_pct)
+                except Exception as e:
+                    out["steps"][name + "_pattern"] = str(e)[:80]
+                try:
+                    cp = b.CutParameters
+                    for attr, val in (("PartStock", part_stock), ("FloorStock", floor_stock)):
+                        cur = getattr(cp, attr)
+                        if hasattr(cur, "Value"):
+                            cur.Value = float(val)
+                        else:
+                            setattr(cp, attr, float(val))
+                except Exception as e:
+                    out["steps"][name + "_stock"] = str(e)[:80]
+                try:
+                    if depth is not None:
+                        cur = b.DepthPerCut
+                        if hasattr(cur, "Value"):
+                            cur.Value = float(depth)
+                        else:
+                            b.DepthPerCut = float(depth)
+                        # 型腔铣切削层：恒定层深 + 单层范围（顶面余量 span），层数取整保证末层落在加工面
+                        try:
+                            cl = b.CutLevel
+                            cl.CutLevelType = NXOpen.CAM.CutLevel.Types.Constant
+                            span = float(hi[2] + STOCK_OFF - hi[2])
+                            if span > 1e-6:
+                                cl.RangeType = NXOpen.CAM.CutLevel.RangeTypes.Single
+                                cl.SetRangeDepth(0, span, NXOpen.CAM.CutLevel.MeasureTypes.RangeTop)
+                                npass = max(1, int(round(span / float(depth))))
+                                cl.SetRangeDepthPerCut(0, span / npass)
+                            cl.ApplyGlobalDepthPerCut()
+                        except Exception as e2:
+                            out["steps"][name + "_cutlevel"] = str(e2)[:80]
+                except Exception as e:
+                    out["steps"][name + "_depth"] = str(e)[:80]
+                _set_feed_speed(b, 2500.0, 3500.0)     # 模圣 CAVITY_ROUGH 示范转速/进给
+                b.Commit()
+            finally:
+                b.Destroy()
+            try:
+                setup.GenerateToolPath([op])
+            except Exception as e:
+                out["steps"][name + "_gen"] = str(e)[:100]
+            pts, err = read_path_points(op)
+            if not pts:
+                cl_pts, cl_err = path_from_cl(setup, op, outdir,
+                                              op_index + 8000 + len(ops_data))
+                if len(cl_pts) > len(pts):
+                    pts, err = to_part(cl_pts, m_id, o_z), cl_err
+            return op, pts, err
+
+        # ---- 开粗：整零件型腔铣（毛坯=包容体+余量；模圣 CAVITY_ROUGH：FollowPeriphery，侧余量0.2/底余量0.15）
+        rough_op, pts_r, err_r = _mk_cavity("OPEN_ROUGH", pattern="FollowPeriphery",
+                                             part_stock=0.2, floor_stock=0.15)
         if pts_r:
-            o_z = tangent_origin("+Z")
-            pts_r = [[round(p[0]+o_z[0],3), round(p[1]+o_z[1],3),
-                      round(p[2]+o_z[2],3), p[3]] for p in pts_r]
             ops_data.insert(0, {"name": rough_op.Name, "setup": "+Z",
-                           "feature": "型腔开放(毛坯开粗)", "moves": len(pts_r),
-                           "path": pts_r,
-                           "points": [[x[0],x[1],x[2]] for x in pts_r],
-                           "path_error": err_r, "tool": "D10", "synthetic": False})
+                                "feature": "毛坯开粗(型腔铣)", "moves": len(pts_r),
+                                "path": pts_r,
+                                "points": [[x[0], x[1], x[2]] for x in pts_r],
+                                "path_error": err_r, "tool": "D10", "tool_dia": 10.0,
+                                "synthetic": False})
             out["steps"]["rough"] = "%d pts" % len(pts_r)
+            out["steps"]["rough_gouge"] = _gouges(rough_op)
+            try:
+                out["steps"]["rough_len"] = round(float(rough_op.GetToolpathCuttingLength()), 1)
+            except Exception:
+                pass
         else:
             out["steps"]["rough"] = "empty"
 
-        # 6.8b) 模圣板类加工链：侧面精修/顶面精铣（ms_frame 规则 303/302）
-        for nm, typ, sub in (("WALL_FINISH", "mill_planar", "floor_wall"),
-                             ("FACE_FINISH", "mill_planar", "face_milling_manual"),
-                             ("PLANAR_FINISH", "mill_planar", "planar_mill")):
-            try:
-                fin = oc.Create(prog2, mth2, rough_tool, wp, typ, sub,
-                                opudf, nm)
-            except Exception as e:
-                out["steps"][nm] = "create ERR " + str(e)[:80]
-                continue
-            try:
-                setup.GenerateToolPath([fin])
-            except Exception as e:
-                out["steps"][nm + "_gen"] = str(e)[:80]
-            pts_f, err_f = read_path_points(fin)
-            if not pts_f:
-                pts_f, err_f = path_from_cl(setup, fin, outdir,
-                                            op_index + 8100)
-            if pts_f and len(pts_f) > 3:
-                o_z2 = tangent_origin("+Z")
-                pts_f = [[round(p[0] + o_z2[0], 3),
-                          round(p[1] + o_z2[1], 3),
-                          round(p[2] + o_z2[2], 3), p[3]] for p in pts_f]
-                ops_data.append({"name": fin.Name, "setup": "+Z",
-                                 "feature": "精修", "moves": len(pts_f),
-                                 "path": pts_f,
-                                 "points": [[x[0], x[1], x[2]] for x in pts_f],
-                                 "path_error": err_f,
-                                 "tool": "D10", "synthetic": False})
-                out["steps"][nm] = "%d pts" % len(pts_f)
+        # ---- 顶面面铣：模圣 飞顶面（ZigZag、步距 75%、切深 0.5、侧余量 0.1）
+        #      只选最高层朝 +Z 的平面；毛坯=包容体(无余量)时顶面没有材料，不生成
+        top_faces = []
+        for _b in bodies:
+            for _f in _b.GetFaces():
+                okf, tf, pf, nf, boxf, rf = _face_data(_f.Tag)
+                if (okf and abs(nf[2]) > 0.9
+                        and abs(boxf[5] - boxf[2]) < 0.2
+                        and boxf[5] > hi[2] - 1.0):
+                    top_faces.append(_f)
+        out["steps"]["top_faces"] = len(top_faces)
+        if not top_faces:
+            out["steps"]["FACE_TOP"] = "no top faces"
+        elif abs(STOCK_OFF) < 1e-9:
+            out["steps"]["FACE_TOP"] = "skip: 毛坯=包容体，顶面无余量"
+        else:
+            fop, pts_t, err_t = _mk_cavity("FACE_TOP", cut_faces=top_faces,
+                                           pattern="ZigZag", step_pct=75.0,
+                                           depth=0.5, part_stock=0.1, floor_stock=0.0)
+            if pts_t:
+                ops_data.insert(1, {"name": fop.Name, "setup": "+Z",
+                                    "feature": "顶面面铣(飞顶面)", "moves": len(pts_t),
+                                    "path": pts_t,
+                                    "points": [[x[0], x[1], x[2]] for x in pts_t],
+                                    "path_error": err_t, "tool": "D10",
+                                    "tool_dia": 10.0, "synthetic": False})
+                out["steps"]["FACE_TOP"] = "%d pts" % len(pts_t)
+                out["steps"]["FACE_TOP_gouge"] = _gouges(fop)
             else:
-                out["steps"][nm] = "empty"
-    except StopIteration:
-        pass
+                out["steps"]["FACE_TOP"] = "empty"
+
     except Exception as e:
         out["steps"]["rough_section"] = str(e)[:200]
 
+    # 只过滤退化路径；开粗/面铣作为 [非最终] 预览保留
+    def _path_len(o):
+        p = o.get("path") or []
+        s = 0.0
+        for i in range(1, len(p)):
+            s += ((p[i][0] - p[i - 1][0]) ** 2 +
+                  (p[i][1] - p[i - 1][1]) ** 2 +
+                  (p[i][2] - p[i - 1][2]) ** 2) ** 0.5
+        return s
+
+    _drop_deg = {o.get("name") for o in ops_data
+                 if o.get("moves", 0) <= 3 and _path_len(o) < 1.0}
+    ops_data = [o for o in ops_data
+                if o.get("name") not in _drop_deg]
+    for _k in list(feat_ops_map):
+        feat_ops_map[_k] = [n for n in feat_ops_map[_k]
+                            if n not in _drop_deg]
+    # 丢弃 FBM 建议里没建成、只带模板默认大直径刀具(D50等)的空壳工序
+    _drop_big = {o.get("name") for o in ops_data
+                 if (o.get("tool_dia") or 0) >= 30.0}
+    if _drop_big:
+        ops_data = [o for o in ops_data if o.get("name") not in _drop_big]
+        out["steps"]["dropped_big_tool_ops"] = sorted(_drop_big)
+        for _k in list(feat_ops_map):
+            feat_ops_map[_k] = [n for n in feat_ops_map[_k]
+                                if n not in _drop_big]
+    out["ops_data"] = ops_data
     out["operations"] = len(ops_data)
     out["toolpath_ok"] = any(o["moves"] > 0 for o in ops_data)
 
@@ -1285,6 +1497,12 @@ try:
                           "category": f.get("category", ""),
                           "rule": f.get("rule", ""),
                           "plan": [o["name"] for o in f.get("plan", [])],
+                          "ms_ops": [
+                              {"name": o.get("name", ""),
+                               "template": o.get("template", ""),
+                               "subop": o.get("subop", ""),
+                               "tool": o.get("tool", "")}
+                              for o in f.get("plan", [])],
                           "operations": feat_ops_map.get(f["name"], [])}
                          for f in feats_d],
             "operations": [o["name"] for o in ops_d],
@@ -1318,6 +1536,189 @@ try:
             "features": feats_cls}
     out["steps"]["dirs"] = {d: sum(1 for f in feat_info if f["dir"] == d)
                             for d in dirs}
+
+    # 7.5) 模圣生产任务包：JSON + 工序表 CSV（给模圣 GUI 用）
+    try:
+        base_name = os.path.splitext(os.path.basename(PART))[0]
+        ms_task = {
+            "format": "MS_NXTOOLS_TASK",
+            "version": 1,
+            "part": out.get("name") or os.path.basename(PART),
+            "source": os.path.basename(PART),
+            "units": "mm",
+            "generated_by": "XC_Tool_nx",
+            "notes": [
+                "在模圣 GUI 中按 direction 建立 MCS，origin 为分中原点",
+                "按 template / subop 调用模圣模板工序",
+                "face_tags 为 NX 面 Tag；重新打开后 Tag 可能变化，请优先按 face_samples 的中心/包围盒选面",
+                "tool / speed / feed / cut_depth 来自模圣规则匹配",
+                "ms_ops 是模圣 GUI 的生产依据；generated_ops 仅为本工具预览，不作为最终刀路",
+                "开粗/面铣/侧壁精修最终由模圣模板生成；webapp 中保留 [非最终] 预览",
+                "开粗/面铣需要毛坯；stock 默认=零件包容体，可在网页设置每侧余量"
+            ],
+            "stock": out.get("stock", {}),
+            "preprocess": {
+                "straighten": out.get("align", {}),
+                "curves_deleted": out.get("curves_deleted", 0),
+                "optimize_faces": {
+                    "ok": bool(out.get("optimize_ok", False)),
+                    "faces_before": out.get("faces_before_opt", 0),
+                    "faces_after": out.get("faces", 0),
+                    "tolerance_mm": 0.01
+                },
+                "prepared_prt": out.get("cam_prt")
+                or ("cam_" + base_name + ".prt"),
+                "note": "模圣请打开 prepared_prt，或对原始零件执行同样的摆正+优化面；"
+                        "face_samples 用中心/包围盒选面"
+            },
+            "summary": {},
+            "setups": []
+        }
+        ms_rows = []
+        total_ms_ops = 0
+        for s in setups:
+            d = s["direction"]
+            origin = list(s["origin"])
+            ms_setup = {"direction": d, "name": s["name"],
+                        "mcs_origin": origin, "features": []}
+            for f in feat_info:
+                if f["dir"] != d:
+                    continue
+                gen_ops = [o for o in ops_data
+                           if o.get("feature") == f["name"]]
+                ms_ops = []
+                for o in f.get("plan", []):
+                    ms_ops.append({
+                        "name": o.get("name", ""),
+                        "template": o.get("template", ""),
+                        "subop": o.get("subop", ""),
+                        "mode": o.get("mode", o.get("kind", 0)),
+                        "kind": o.get("kind", o.get("mode", 0)),
+                        "stage": o.get("stage", ""),
+                        "tool": o.get("tool", ""),
+                        "speed": o.get("speed"),
+                        "feed": o.get("feed"),
+                        "cut_depth": o.get("cut_depth"),
+                        "side_stock": o.get("side_stock"),
+                        "bottom_stock": o.get("bottom_stock")
+                    })
+                # 大孔兜底：没有匹配到孔段时，按模圣 HOLE_MILLING 模板
+                if (not ms_ops and f.get("is_hole")
+                        and f.get("dia", 0) >= 20.0):
+                    ms_ops.append({
+                        "name": "大孔螺旋铣", "template": "ms_cam_frame",
+                        "subop": "HOLE_MILLING", "mode": 202, "kind": 202,
+                        "stage": "精加工", "tool": "D10",
+                        "speed": None, "feed": None,
+                        "cut_depth": None, "side_stock": None,
+                        "bottom_stock": None})
+                total_ms_ops += len(ms_ops)
+                fl = f.get("faces") or []
+                if not fl and f.get("obj") is not None:
+                    try:
+                        fl = list(f["obj"].GetFaces())
+                    except Exception:
+                        fl = []
+                face_samples = []
+                for fc in fl[:30]:
+                    okf, tf, pf, nf, boxf, rf = _face_data(fc.Tag)
+                    if not okf:
+                        continue
+                    face_samples.append({
+                        "tag": str(fc.Tag),
+                        "type": int(tf),
+                        "center": [round((boxf[0] + boxf[3]) / 2.0, 3),
+                                   round((boxf[1] + boxf[4]) / 2.0, 3),
+                                   round((boxf[2] + boxf[5]) / 2.0, 3)],
+                        "normal": [round(v, 3) for v in nf],
+                        "box": [round(v, 3) for v in boxf],
+                        "radius": round(rf, 3)
+                    })
+                ms_setup["features"].append({
+                    "name": f["name"],
+                    "type": f["type_display"],
+                    "category": f.get("category", ""),
+                    "diameter": f.get("dia", 0),
+                    "axis": f.get("axis", ""),
+                    "rule": f.get("rule", ""),
+                    "reach": f.get("reach", ""),
+                    "face_count": f.get("nfaces", 0),
+                    "face_tags": f["tags"],
+                    "face_samples": face_samples,
+                    "ms_ops": ms_ops,
+                    "generated_ops": [
+                        {"name": g.get("name", ""),
+                         "tool": g.get("tool", ""),
+                         "moves": g.get("moves", 0),
+                         "synthetic": bool(g.get("synthetic"))}
+                        for g in gen_ops]
+                })
+                if not ms_ops:
+                    ms_rows.append(
+                        [d, s["name"]] + [round(v, 3) for v in origin] +
+                        [f["name"], f["type_display"],
+                         f.get("category", ""), f.get("dia", 0),
+                         f.get("axis", ""), f.get("rule", ""),
+                         f.get("reach", ""),
+                         "", "", "", "", "", "", "", "",
+                         ("仅合成" if gen_ops else "仅规划"),
+                         "/".join(g.get("name", "") for g in gen_ops)])
+                for o in ms_ops:
+                    status = "模圣模板"
+                    if any(not g.get("synthetic") for g in gen_ops):
+                        status = "NX真实"
+                    ms_rows.append(
+                        [d, s["name"]] + [round(v, 3) for v in origin] +
+                        [f["name"], f["type_display"],
+                         f.get("category", ""), f.get("dia", 0),
+                         f.get("axis", ""), f.get("rule", ""),
+                         f.get("reach", ""),
+                         o.get("template", ""), o.get("subop", ""),
+                         o.get("name", ""), o.get("mode", o.get("kind", "")),
+                         o.get("tool", ""),
+                         "" if o.get("speed") is None else o.get("speed"),
+                         "" if o.get("feed") is None else o.get("feed"),
+                         "" if o.get("cut_depth") is None else o.get("cut_depth"),
+                         status,
+                         "/".join(g.get("name", "") for g in gen_ops)])
+            if ms_setup["features"]:
+                ms_task["setups"].append(ms_setup)
+        ms_task["summary"] = {
+            "setups": len(ms_task["setups"]),
+            "features": sum(len(s["features"]) for s in ms_task["setups"]),
+            "ms_ops": total_ms_ops,
+            "ms_template_ops": total_ms_ops,
+            "nx_real_ops": sum(1 for o in ops_data if not o.get("synthetic")),
+            "synthetic_ops": sum(1 for o in ops_data if o.get("synthetic"))
+        }
+        ms_json = os.path.join(outdir, "ms_task_" + base_name + ".json")
+        with open(ms_json, "w", encoding="utf-8") as fh:
+            json.dump(ms_task, fh, ensure_ascii=False, indent=2)
+        out["ms_task_url"] = os.path.basename(ms_json)
+        ms_csv = os.path.join(outdir, "ms_sheet_" + base_name + ".csv")
+        with open(ms_csv, "w", encoding="utf-8-sig", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(["装夹方向", "装夹名称", "分中X", "分中Y", "分中Z",
+                        "特征", "特征类型", "类别", "直径mm", "轴向",
+                        "归类规则", "可达性", "模圣模板", "模板工序",
+                        "工序名称", "模式", "刀具", "转速", "进给",
+                        "切深", "自动生成状态", "已生成工序"])
+            w.writerows(ms_rows)
+        out["ms_sheet_url"] = os.path.basename(ms_csv)
+        out["ms_task"] = ms_task
+    except Exception as e:
+        out["steps"]["ms_task_err"] = str(e)[:150]
+
+    # 7.5) 删除过程中派生出来的块体（特征建议/自动块产生的毛坯块），只保留零件实体
+    try:
+        stray = [b for b in part.Bodies if b.Tag not in orig_body_tags]
+        if stray:
+            mark = session.SetUndoMark(NXOpen.Session.MarkVisibility.Invisible, "del_stray")
+            session.UpdateManager.AddObjectsToDeleteList(stray)
+            session.UpdateManager.DoUpdate(mark)
+        out["steps"]["stray_bodies_deleted"] = len(stray)
+    except Exception as e:
+        out["steps"]["stray_bodies_err"] = str(e)[:100]
 
     # 8) 保存带刀轨部件
     try:
