@@ -25,7 +25,9 @@ def _rot(v, ax, ay, az, th):
 
 
 def _arc_pts(c, p0, p1):
-    """圆弧事件按 ARC_STEP_DEG 补中间点；失败返回 []"""
+    """圆弧事件按 ARC_STEP_DEG 补中间点；失败返回 []。
+    角度用带符号值（NX 的 ArcAxis 已含方向），按符号方向插值；
+    起终点 Z 不同(螺旋进刀)时 Z 线性插值。起点≈终点视为整圆。"""
     try:
         cx, cy, cz = c.ArcCenter.X, c.ArcCenter.Y, c.ArcCenter.Z
         ax, ay, az = c.ArcAxis.X, c.ArcAxis.Y, c.ArcAxis.Z
@@ -46,14 +48,17 @@ def _arc_pts(c, p0, p1):
           v0[0] * v1[1] - v0[1] * v1[0])
     dot = v0[0] * v1[0] + v0[1] * v1[1] + v0[2] * v1[2]
     ang = math.atan2(cr[0] * ax + cr[1] * ay + cr[2] * az, dot)
-    if ang <= 1e-9:
-        ang += 2 * math.pi            # 整圆 / 反向弧
-    steps = max(1, int(ang / math.radians(ARC_STEP_DEG)))
+    chord = ((p1[0] - p0[0]) ** 2 + (p1[1] - p0[1]) ** 2 +
+             (p1[2] - p0[2]) ** 2) ** 0.5
+    if abs(ang) < 1e-9 and chord < 1e-6:
+        ang = 2 * math.pi             # 起点=终点：整圆
+    steps = max(1, int(abs(ang) / math.radians(ARC_STEP_DEG)))
     out = []
     for k in range(1, steps):
         th = ang * k / steps
         r = _rot(v0, ax, ay, az, th)
-        out.append((cx + r[0], cy + r[1], cz + r[2]))
+        f = float(k) / steps
+        out.append((cx + r[0], cy + r[1], p0[2] + (p1[2] - p0[2]) * f))
     return out
 
 

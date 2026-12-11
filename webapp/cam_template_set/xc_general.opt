@@ -1,0 +1,8 @@
+${UGII_CAM_TEMPLATE_PART_ENGLISH_DIR}mill_contour.prt
+${UGII_CAM_TEMPLATE_PART_ENGLISH_DIR}mill_planar.prt
+${UGII_CAM_TEMPLATE_PART_ENGLISH_DIR}hole_making.prt
+##
+${UGII_CAM_TEMPLATE_PART_METRIC_DIR}mill_contour.prt
+${UGII_CAM_TEMPLATE_PART_METRIC_DIR}mill_planar.prt
+${UGII_CAM_TEMPLATE_PART_METRIC_DIR}hole_making.prt
+${XC_MS_TPL_DIR}ms_cam_frame.prt

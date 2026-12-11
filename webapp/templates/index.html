@@ -843,6 +843,8 @@ function renderResults(results){
     if(r.ms_sheet_url){
       html+='<a class="ghost" style="display:inline-block;margin-top:6px;margin-left:6px;text-decoration:none" href="/results/'+currentJob+'/'+r.ms_sheet_url+'" download>工序表 CSV</a>';
     }
+    html+='<input type="file" id="clInput_'+ri+'" accept=".cls,.clsf,.nc,.txt" style="display:none" onchange="uploadCl('+ri+',this)">';
+    html+='<button class="ghost" style="margin-top:6px;margin-left:6px" onclick="document.getElementById(\'clInput_'+ri+'\').click()">上传模圣 CLSF/NC 回显</button>';
     if(r.ms_task&&r.ms_task.summary){
       var ms=r.ms_task.summary;
       html+='<div class="meta">模圣任务: '+ms.setups+' 装夹 · '+ms.features+' 特征 · '
@@ -856,7 +858,17 @@ function renderResults(results){
         if(_st.FACE_TOP)_mm.push('顶面面铣 '+_st.FACE_TOP+(_st.FACE_TOP_gouge!==undefined?(' · 过切 '+_st.FACE_TOP_gouge):''));
         if(_mm.length)html+='<div class="meta" style="color:#7f8ea3">'+_mm.join(' | ')+'</div>';
       }
-      html+='<div class="meta" style="color:#7f8ea3">最终刀路：模圣生成 CLSF/NC 后上传，点“解析刀轨(CLSF/NC)”显示</div>';
+      if(r.verify){
+        var v=r.verify;
+        if(v.error){
+          html+='<div class="meta" style="color:#ff7766">刀轨自检失败: '+v.error+'</div>';
+        }else{
+          var ok=(v.clean?'':'<span style="color:#ff7766">');
+          html+='<div class="meta" style="color:#7f8ea3">刀轨自检: 取样 '+v.samples+' 点 · 刀盘侵入 '
+            +ok+(v.cut_hits||0)+(v.clean?'':'</span>')+' · 快移穿越 '+(v.rapid_hits||0)+'</div>';
+        }
+      }
+      html+='<div class="meta" style="color:#7f8ea3">模圣路线：① 下载任务 JSON/工序表 → ② 模圣 GUI 按装夹方向+分中原点+工序链执行 → ③ 下面“上传模圣 CLSF/NC 回显”把刀轨叠到模型上（工序名与任务一致时自动叠加装夹原点）</div>';
     }
     if(r.ms_task&&r.ms_task.preprocess){
       var pp=r.ms_task.preprocess;
@@ -923,6 +935,7 @@ function appendToolpaths(list){
           +'<span>'+(op.name||('OP_'+(gi+1)))
           +(op.tool?'<span style="color:#7f8ea3;margin-left:6px">['+op.tool+']</span>':'')
           +(op.synthetic?'<span style="color:#ff7766;margin-left:6px">[\u5408\u6210]</span>':(op.preview?'<span style="color:#ffb84f;margin-left:6px">[NX\u9884\u89c8]</span>':''))
+          +((op.verify&&((op.verify.cut_hits||0)>0||(op.verify.rapid_hits||0)>0))?'<span style="color:#ff3b30;margin-left:6px">[\u5e72\u6d89 '+(op.verify.cut_hits||0)+'/'+(op.verify.rapid_hits||0)+']</span>':'')
           +'</span><em>'+(op.moves||0)+'\u70b9</em></div>';
       });
     }
@@ -1148,6 +1161,23 @@ async function readPaths(idx){
     else{document.getElementById('status').textContent='未读到刀轨';}
   }catch(err){
     document.getElementById('status').textContent='读取失败';
+  }
+}
+async function uploadCl(idx, inp){
+  if(!currentJob||!inp||!inp.files||!inp.files.length)return;
+  const fd=new FormData(); fd.append('file', inp.files[0]);
+  document.getElementById('status').textContent='解析模圣刀轨...';
+  try{
+    const resp=await fetch('/upload_cl/'+currentJob+'/'+idx,{method:'POST',body:fd});
+    const d=await resp.json();
+    if(d.error){document.getElementById('status').textContent='解析失败: '+d.error;return;}
+    if(d.toolpath){
+      appendToolpaths([d.toolpath]);
+      document.getElementById('status').textContent='已回显模圣刀轨: '
+        +d.toolpath.operations+' 道工序 · 装夹原点匹配 '+d.toolpath.origin_matched;
+    }
+  }catch(err){
+    document.getElementById('status').textContent='解析失败';
   }
 }
 async function readCl(idx){

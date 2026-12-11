@@ -435,14 +435,72 @@ def _readpaths_impl(job_id, idx):
     return jsonify({"ok": True, "toolpath": item})
 
 
+def _arc_gcode(pts, x0, y0, z0, x1, y1, z1, r=None, i=None, j=None, cw=False):
+    """把 G2/G3 圆弧按 10° 插值成折线点（XY 平面，Z 线性）"""
+    import math as _m
+    if i is not None or j is not None:
+        cx = x0 + (i or 0.0)
+        cy = y0 + (j or 0.0)
+    else:
+        if r is None:
+            return
+        dx, dy = x1 - x0, y1 - y0
+        chord = _m.hypot(dx, dy)
+        if chord < 1e-9 and abs(r) < 1e-9:
+            return
+        rr = abs(r)
+        h2 = rr * rr - (chord / 2.0) ** 2
+        h = _m.sqrt(h2) if h2 > 0 else 0.0
+        mx, my = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+        ux, uy = (-dy / chord, dx / chord) if chord > 1e-9 else (1.0, 0.0)
+        cx1, cy1 = mx + ux * h, my + uy * h
+        cx2, cy2 = mx - ux * h, my - uy * h
+        def sweep(cx, cy):
+            a0 = _m.atan2(y0 - cy, x0 - cx)
+            a1 = _m.atan2(y1 - cy, x1 - cx)
+            if cw:
+                while a1 > a0 - 1e-12:
+                    a1 -= 2 * _m.pi
+            else:
+                while a1 < a0 + 1e-12:
+                    a1 += 2 * _m.pi
+            return abs(a1 - a0)
+        s1, s2 = sweep(cx1, cy1), sweep(cx2, cy2)
+        # R>0 走小弧，R<0 走大弧
+        pick1 = (s1 <= _m.pi + 1e-6) if r > 0 else (s1 >= _m.pi - 1e-6)
+        if pick1:
+            cx, cy = cx1, cy1
+        else:
+            cx, cy = cx2, cy2
+    a0 = _m.atan2(y0 - cy, x0 - cx)
+    a1 = _m.atan2(y1 - cy, x1 - cx)
+    if cw:
+        while a1 > a0 - 1e-12:
+            a1 -= 2 * _m.pi
+    else:
+        while a1 < a0 + 1e-12:
+            a1 += 2 * _m.pi
+    sweep = a1 - a0
+    n = max(2, int(abs(sweep) / _m.radians(10.0)))
+    for k in range(1, n + 1):
+        f = float(k) / n
+        ang = a0 + sweep * f
+        rr = _m.hypot(x0 - cx, y0 - cy)
+        pts.append([round(cx + rr * _m.cos(ang), 3),
+                    round(cy + rr * _m.sin(ang), 3),
+                    round(z0 + (z1 - z0) * f, 3), 0])
+
+
 def _parse_clsf_text(text):
     """解析 CLSF/NC 文本为多道工序 [{name, pts}]。
-    识别 G 代码头 '(SPOT_DRILL , 刀具 : UGT...)' 与 CLSF 的 'LOAD/工具' 分段。"""
+    支持：G0/G1/G2/G3(R 或 I/J)、G81/82/83 钻孔循环、NX/模圣 的 "(工序名 , 刀具 : xx)" 分段。"""
     ops = []
     cur_name = None
     cur_pts = []
-    mode = 0
     cur = [0.0, 0.0, 0.0]
+    rapid = True
+    in_cycle = False
+    cyc = {"r": None, "z": None, "x": None, "y": None}
 
     def flush():
         nonlocal cur_name, cur_pts
@@ -451,57 +509,195 @@ def _parse_clsf_text(text):
                         "pts": cur_pts})
         cur_pts = []
 
+    def num(u, L):
+        m = re.search(r"(?:^|[\s,])\s*" + L + r"\s*([-+]?\d*\.?\d+)", u)
+        return float(m.group(1)) if m else None
+
     for raw in text.splitlines():
         t = raw.strip()
         if not t:
             continue
+        u = t.upper()
         if t.startswith("("):
-            mh = re.match(r"^\(([^,()]+?)\s*,\s*刀具\s*[:：]\s*(\S+?)\s*\)", t)
+            mh = re.match(r"^\(([^,()]+?)\s*,\s*.{0,4}?\s*[:：]\s*(\S+?)\s*\)", t)
             if mh:
                 flush()
                 cur_name = "%s_%s" % (mh.group(1).strip(), mh.group(2).strip())
             continue
-        u = t.upper()
         if u.startswith("LOAD/"):
             flush()
             cur_name = t.split("/", 1)[1].strip() or cur_name
-            mode = 1
+            rapid = True
             continue
         if u.startswith("RAPID"):
-            mode = 1
+            rapid = True
             continue
-        if u.startswith("FEDRATE"):
-            mode = 0
+        if u.startswith(("FEDRATE", "SPINDL", "COOLNT", "TOOL", "PPRINT", "MSG",
+                         "END", "FINI", "STOP", "OPSTOP", "DELAY", "SELECT",
+                         "MACHINE", "MODE", "LOAD")):
             continue
-        if u.startswith(("SPINDL", "COOLNT", "TOOL",
-                         "PPRINT", "MSG", "END", "FINI", "STOP", "OPSTOP",
-                         "CYCLE", "DELAY")):
-            continue
-        m = re.match(r"(?:GOTO|FROM)\s*/?\s*(-?\d+\.?\d*)\s*,\s*"
-                     r"(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)", u)
+        m = re.match(r"(?:GOTO|FROM)\s*/?\s*([-+]?\d*\.?\d+)\s*,\s*"
+                     r"([-+]?\d*\.?\d+)\s*,\s*([-+]?\d*\.?\d+)", u)
         if m:
-            cur = [float(m.group(1)), float(m.group(2)), float(m.group(3))]
-            cur_pts.append([round(cur[0], 3), round(cur[1], 3),
-                            round(cur[2], 3), 1 if mode else 0])
+            x, y, z = float(m.group(1)), float(m.group(2)), float(m.group(3))
+            cur = [x, y, z]
+            cur_pts.append([round(x, 3), round(y, 3), round(z, 3), 1 if rapid else 0])
             continue
-        if re.search(r"\bG0\b", u) or re.search(r"\bG1\b", u) or \
-                re.search(R"\bG8[1238]\b", u) or re.search(r"\bX-?\d", u):
-            def num(L):
-                mm = re.search(L + r"\s*(-?\d+\.?\d*)", u)
-                return float(mm.group(1)) if mm else None
-            x, y, z = num("X"), num("Y"), num("Z")
-            if x is not None:
-                cur[0] = x
-            if y is not None:
-                cur[1] = y
-            if z is not None:
-                cur[2] = z
-            if x is not None or y is not None or z is not None:
-                rap = 1 if re.search(r"\bG0\b", u) else (0 if re.search(r"\bG[18]", u) else mode)
-                cur_pts.append([round(cur[0], 3), round(cur[1], 3),
-                                round(cur[2], 3), rap])
+        if "G80" in u:
+            in_cycle = False
+            continue
+        mc = re.search(r"G8[1237]", u)
+        if mc:
+            in_cycle = True
+            cyc = {"r": num(u, "R"), "z": num(u, "Z"),
+                   "x": num(u, "X"), "y": num(u, "Y")}
+            if cyc["x"] is not None:
+                cur[0] = cyc["x"]
+            if cyc["y"] is not None:
+                cur[1] = cyc["y"]
+            rp = cyc["r"] if cyc["r"] is not None else cur[2]
+            cur_pts.append([round(cur[0], 3), round(cur[1], 3), round(rp, 3), 1])
+            if cyc["z"] is not None:
+                cur_pts.append([round(cur[0], 3), round(cur[1], 3), round(cyc["z"], 3), 0])
+            cur[2] = rp
+            continue
+        if in_cycle:
+            x, y = num(u, "X"), num(u, "Y")
+            if x is not None or y is not None:
+                if x is not None:
+                    cur[0] = x
+                if y is not None:
+                    cur[1] = y
+                rp = cyc["r"] if cyc["r"] is not None else cur[2]
+                cur_pts.append([round(cur[0], 3), round(cur[1], 3), round(rp, 3), 1])
+                if cyc["z"] is not None:
+                    cur_pts.append([round(cur[0], 3), round(cur[1], 3), round(cyc["z"], 3), 0])
+                cur[2] = rp
+                continue
+        if not re.search(r"[GXYZIJRF]", u):
+            continue
+        x, y, z = num(u, "X"), num(u, "Y"), num(u, "Z")
+        arc = re.search(r"G([23])\b", u)
+        if arc and (x is not None or y is not None):
+            x0, y0, z0 = cur
+            x1 = x if x is not None else x0
+            y1 = y if y is not None else y0
+            z1 = z if z is not None else z0
+            _arc_gcode(cur_pts, x0, y0, z0, x1, y1, z1,
+                       r=num(u, "R"), i=num(u, "I"), j=num(u, "J"),
+                       cw=(arc.group(1) == "2"))
+            cur = [x1, y1, z1]
+            continue
+        if re.search(r"G0\b", u):
+            rapid = True
+        elif re.search(r"G1\b", u):
+            rapid = False
+        if x is not None:
+            cur[0] = x
+        if y is not None:
+            cur[1] = y
+        if z is not None:
+            cur[2] = z
+        if x is not None or y is not None or z is not None:
+            cur_pts.append([round(cur[0], 3), round(cur[1], 3), round(cur[2], 3),
+                            1 if rapid else 0])
     flush()
     return ops
+
+
+def _origin_map(job, idx):
+    """工序名 -> 装夹分中原点（NX 绝对坐标）。
+    先按分析结果里的 NX 工序名匹配，再按模圣模板工序名（唯一装夹时）匹配。"""
+    org = {}
+    try:
+        r = (job.get("results") or [])[idx]
+    except Exception:
+        return org
+    for s_ in (r.get("setups") or []):
+        o = s_.get("origin")
+        if not o:
+            continue
+        for nm in (s_.get("operations") or []):
+            org[nm] = list(o)
+    tname = {}
+    for s_ in (r.get("setups") or []):
+        o = s_.get("origin")
+        if not o:
+            continue
+        for f in (s_.get("features") or []):
+            for mo in (f.get("ms_ops") or []):
+                nm = mo.get("name")
+                if nm:
+                    tname.setdefault(nm, set()).add(tuple(o))
+    for nm, cand in tname.items():
+        if nm not in org and len(cand) == 1:
+            org[nm] = list(next(iter(cand)))
+    return org
+
+
+def _match_origin(name, omap):
+    """按工序名匹配装夹原点：精确 -> 前缀（CLSF 名常带刀具后缀）"""
+    if not name or not omap:
+        return None
+    if name in omap:
+        return omap[name]
+    best = None
+    for k, v in omap.items():
+        if name.startswith(k) or k.startswith(name):
+            if best is None or len(k) > len(best[0]):
+                best = (k, v)
+    return best[1] if best else None
+
+
+@app.route("/upload_cl/<job_id>/<int:idx>", methods=["POST"])
+def upload_cl(job_id, idx):
+    """上传模圣/任何后处理导出的 CLSF/NC，解析后叠加装夹分中原点回显"""
+    job = jobs.get(job_id) or {}
+    if not (job.get("results") or []):
+        # 服务重启后内存 job 会丢，退回读磁盘分析报告（只为取装夹原点）
+        rf = RESULTS / job_id / ("report_%d.json" % idx)
+        if rf.exists():
+            try:
+                job = dict(job)
+                job["results"] = [json.loads(rf.read_text(encoding="utf-8"))]
+            except Exception:
+                pass
+    f = request.files.get("file")
+    if not f or not f.filename:
+        return jsonify({"error": "no file"}), 400
+    job_dir = RESULTS / job_id
+    job_dir.mkdir(parents=True, exist_ok=True)
+    safe = re.sub(r"[^A-Za-z0-9_.\-]+", "_", Path(f.filename).name)
+    fp = job_dir / ("cl_%d_%s" % (idx, safe))
+    f.save(str(fp))
+    try:
+        text = fp.read_text(encoding="utf-8", errors="ignore")
+    except Exception as e:
+        return jsonify({"error": "read file: " + str(e)[:150]}), 500
+    ops = _parse_clsf_text(text)
+    omap = _origin_map(job, idx)
+    ops_data = []
+    n_org = 0
+    for o in ops:
+        pts = o["pts"]
+        org = _match_origin(o["name"], omap)
+        if org:
+            n_org += 1
+            pts = [[round(q[0] + org[0], 3), round(q[1] + org[1], 3),
+                    round(q[2] + org[2], 3), q[3]] for q in pts]
+        ops_data.append({
+            "name": o["name"], "setup": "", "feature": "",
+            "moves": len(pts), "path": pts,
+            "points": [[q[0], q[1], q[2]] for q in pts],
+            "path_error": ("装夹原点已叠加" if org else "未匹配装夹原点(按 MCS 坐标显示)"),
+            "tool": "", "synthetic": False})
+    n_ok = sum(1 for o in ops_data if o["moves"] > 0)
+    item = {"file": Path(fp).name, "ops_data": ops_data,
+            "operations": n_ok,
+            "origin_matched": n_org,
+            "success": n_ok > 0}
+    job["toolpaths"] = [item]
+    return jsonify({"ok": n_ok > 0, "toolpath": item})
 
 
 @app.route("/readcl/<job_id>/<int:idx>", methods=["POST"])
